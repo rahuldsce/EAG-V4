@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickRate — Currency Converter</title>
+  <link rel="icon" href="icons/icon32.png" type="image/png">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2.5 5.5H13M13 5.5L10.25 2.75M13 5.5L10.25 8.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13.5 10.5H3M3 10.5L5.75 7.75M3 10.5L5.75 13.25" stroke="#B7F0D0" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h1 class="brand-title">QuickRate</h1>
+      </div>
+      <div class="header-actions">
+        <span class="status-label" id="status-label" aria-live="polite">Loading…</span>
+        <button
+          type="button"
+          class="icon-btn"
+          id="refresh-btn"
+          title="Refresh exchange rates"
+          aria-label="Refresh exchange rates"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.65 4.35A6.25 6.25 0 1 0 14.2 9M13.65 4.35V1.75M13.65 4.35H11.05" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="converter" aria-label="Currency converter">
+      <section class="currency-box" id="from-box">
+        <div class="box-meta">
+          <label class="box-label" for="from-amount">From</label>
+          <span class="currency-full-name" id="from-name">US Dollar</span>
+        </div>
+        <div class="box-row">
+          <button
+            type="button"
+            class="currency-trigger"
+            id="from-currency-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Select source currency"
+          >
+            <span class="flag" id="from-flag" aria-hidden="true">🇺🇸</span>
+            <span class="code" id="from-code">USD</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="amount-field">
+            <span class="currency-symbol" id="from-symbol" aria-hidden="true">$</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              id="from-amount"
+              class="amount-input"
+              value="1"
+              placeholder="0"
+              aria-label="Amount to convert"
+            >
+          </div>
+        </div>
+      </section>
+
+      <div class="swap-row">
+        <button
+          type="button"
+          class="swap-btn"
+          id="swap-btn"
+          title="Swap currencies (Alt+S)"
+          aria-label="Swap currencies"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.25 2.75V13.25M5.25 13.25L2.75 10.75M5.25 13.25L7.75 10.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.75 13.25V2.75M10.75 2.75L8.25 5.25M10.75 2.75L13.25 5.25" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <section class="currency-box" id="to-box">
+        <div class="box-meta">
+          <label class="box-label" for="to-amount">To</label>
+          <div class="box-meta-right">
+            <span class="currency-full-name" id="to-name">Euro</span>
+            <button
+              type="button"
+              class="copy-btn"
+              id="copy-btn"
+              title="Copy converted amount"
+              aria-label="Copy converted amount"
+            >
+              <svg class="copy-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5H3.75A1.25 1.25 0 0 0 2.5 3.75V9.25A1.25 1.25 0 0 0 3.75 10.5H5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <span id="copy-label">Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="box-row">
+          <button
+            type="button"
+            class="currency-trigger"
+            id="to-currency-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Select target currency"
+          >
+            <span class="flag" id="to-flag" aria-hidden="true">🇪🇺</span>
+            <span class="code" id="to-code">EUR</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="amount-field">
+            <span class="currency-symbol" id="to-symbol" aria-hidden="true">€</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              id="to-amount"
+              class="amount-input"
+              value=""
+              placeholder="0"
+              aria-label="Converted amount"
+            >
+          </div>
+        </div>
+      </section>
+
+      <div class="quick-amounts" role="group" aria-label="Quick preset amounts">
+        <button type="button" class="chip" data-amount="1">1</button>
+        <button type="button" class="chip" data-amount="10">10</button>
+        <button type="button" class="chip" data-amount="50">50</button>
+        <button type="button" class="chip" data-amount="100">100</button>
+        <button type="button" class="chip" data-amount="1000">1,000</button>
+      </div>
+
+      <section class="rate-summary" aria-label="Exchange rate details">
+        <div class="rate-line primary" id="rate-primary">1 USD = — EUR</div>
+        <div class="rate-line inverse" id="rate-inverse">1 EUR = — USD</div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="source-info">Fetching live rates…</span>
+    </footer>
+
+    <!-- Searchable Currency Picker Drawer -->
+    <div class="picker-overlay" id="picker-overlay" hidden>
+      <div class="picker-header">
+        <h2 class="picker-title" id="picker-title">Select currency</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          id="picker-close-btn"
+          aria-label="Close currency picker"
+          title="Close (Esc)"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="picker-search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.75 10.75L13.75 13.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input
+          type="text"
+          id="picker-search"
+          class="picker-search"
+          placeholder="Search code, name, or symbol…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search currencies"
+        >
+        <button
+          type="button"
+          class="search-clear"
+          id="picker-clear-btn"
+          aria-label="Clear search"
+          hidden
+        >×</button>
+      </div>
+      <div class="picker-list" id="picker-list" role="listbox" aria-label="Currencies"></div>
+    </div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
