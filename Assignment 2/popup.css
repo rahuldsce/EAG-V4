@@ -977,6 +977,20 @@ select {
   display: none;
 }
 
+.ai-stream-text.is-streaming::after {
+  content: '▍';
+  display: inline-block;
+  margin-left: 2px;
+  color: #7ee2a8;
+  animation: streamBlink 900ms steps(2, start) infinite;
+}
+
+@keyframes streamBlink {
+  to {
+    visibility: hidden;
+  }
+}
+
 .ai-result-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);

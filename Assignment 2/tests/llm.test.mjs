@@ -309,3 +309,60 @@ test('runStructuredCurrencyQuery stops after 1 retry (max 2 attempts) when both 
   assert.equal(result.validationErrors.length, 2);
   assert.match(result.error, /Invalid JSON syntax/i);
 });
+
+test('streamGemini sends thinkingLevel LOW for 3.8 Flash, MINIMAL for 3.5 Flash-Lite, and omits deprecated temperature', async () => {
+  const bodies = [];
+  const mockFetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return makeSseResponse([
+      `data: ${JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify(VALID_PAYLOAD) }] } }],
+        usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50 }
+      })}\n\n`
+    ]);
+  };
+
+  await streamGemini({
+    modelId: 'gemini-3.8-flash',
+    apiKey: 'k',
+    systemPrompt: 'sys',
+    userPrompt: 'u',
+    fetchImpl: mockFetch
+  });
+  await streamGemini({
+    modelId: 'gemini-3.5-flash-lite',
+    apiKey: 'k',
+    systemPrompt: 'sys',
+    userPrompt: 'u',
+    fetchImpl: mockFetch
+  });
+
+  assert.equal(bodies[0].generationConfig.thinkingConfig.thinkingLevel, 'LOW');
+  assert.equal(bodies[0].generationConfig.temperature, undefined);
+  assert.equal(bodies[1].generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
+  assert.equal(bodies[1].generationConfig.temperature, undefined);
+});
+
+test('streamGemini aborts stalled requests after timeoutMs with a clear message', async () => {
+  const hangingFetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+
+  await assert.rejects(
+    () =>
+      streamGemini({
+        modelId: 'gemini-3.8-flash',
+        apiKey: 'k',
+        systemPrompt: 'sys',
+        userPrompt: 'u',
+        timeoutMs: 40,
+        fetchImpl: hangingFetch
+      }),
+    /timed out/i
+  );
+});

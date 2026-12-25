@@ -745,15 +745,25 @@ async function handleAiSubmit() {
 
   els.aiStatusBar.hidden = false;
   els.aiStatusBadge.className = 'ai-status-badge';
-  els.aiStatusBadge.textContent = 'Streaming…';
-  els.aiMetrics.textContent = model.label;
+  els.aiStatusBadge.textContent = 'Connecting…';
+  els.aiMetrics.textContent = `${model.label} · 0.0s`;
 
   els.aiStreamBox.hidden = false;
   els.aiStreamLabel.textContent = 'Live Stream · Attempt 1';
-  els.aiStreamText.textContent = '';
+  els.aiStreamText.classList.add('is-streaming');
+  els.aiStreamText.textContent = 'Waiting for first token…';
   setRawJsonVisible(true);
+  els.aiStreamBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
   const simulateFirstFailure = Boolean(els.aiSimulateRetry?.checked);
+  const startedAt = performance.now();
+  let chunkCount = 0;
+  let currentAttempt = 1;
+  const elapsedTimer = setInterval(() => {
+    const sec = ((performance.now() - startedAt) / 1000).toFixed(1);
+    els.aiMetrics.textContent =
+      chunkCount > 0 ? `${model.label} · ${sec}s · ${chunkCount} chunks` : `${model.label} · ${sec}s`;
+  }, 150);
 
   try {
     const result = await runStructuredCurrencyQuery({
@@ -765,28 +775,42 @@ async function handleAiSubmit() {
       signal: controller.signal,
       simulateFirstFailure,
       onStatus: ({ phase, attempt, error }) => {
+        currentAttempt = attempt || currentAttempt;
         if (phase === 'streaming') {
           els.aiStatusBadge.className = 'ai-status-badge';
-          els.aiStatusBadge.textContent = attempt === 1 ? 'Streaming…' : 'Retrying (2/2)…';
+          els.aiStatusBadge.textContent = attempt === 1 ? 'Connecting…' : 'Retrying (2/2)…';
           els.aiStreamLabel.textContent = `Live Stream · Attempt ${attempt}`;
+        } else if (phase === 'thinking') {
+          els.aiStatusBadge.className = 'ai-status-badge';
+          els.aiStatusBadge.textContent = 'Model thinking…';
+          if (chunkCount === 0) {
+            els.aiStreamText.textContent = 'Model is reasoning before emitting JSON…';
+          }
         } else if (phase === 'validating') {
           els.aiStatusBadge.className = 'ai-status-badge';
           els.aiStatusBadge.textContent = 'Validating JSON…';
         } else if (phase === 'retrying') {
+          chunkCount = 0;
           els.aiStatusBadge.className = 'ai-status-badge is-retry';
           els.aiStatusBadge.textContent = 'Retrying once…';
           els.aiRetryNote.textContent = `Attempt 1 failed validation — retrying with error: ${error}`;
           els.aiRetryNote.hidden = false;
           els.aiStreamLabel.textContent = 'Live Stream · Attempt 2 (Retry)';
-          els.aiStreamText.textContent = '';
+          els.aiStreamText.textContent = 'Waiting for retry response…';
         }
       },
       onChunk: (_delta, fullText) => {
+        chunkCount += 1;
+        els.aiStatusBadge.textContent =
+          currentAttempt === 1 ? 'Streaming…' : 'Streaming retry…';
+        els.aiStreamLabel.textContent = `Live Stream · Attempt ${currentAttempt} · ${chunkCount} ${chunkCount === 1 ? 'chunk' : 'chunks'}`;
         els.aiStreamText.textContent = fullText;
         els.aiStreamText.scrollTop = els.aiStreamText.scrollHeight;
       }
     });
 
+    clearInterval(elapsedTimer);
+    els.aiStreamText.classList.remove('is-streaming');
     els.aiMetrics.textContent = formatMetricsSummary(result);
     els.aiToggleRaw.hidden = false;
 
@@ -796,11 +820,12 @@ async function handleAiSubmit() {
       els.aiStatusBadge.textContent =
         result.attempts === 1 ? 'Valid JSON · 1st try' : 'Valid JSON · Retried once';
 
-      // Format validated JSON nicely in the inspectable raw box and collapse it so the card shines
-      els.aiStreamLabel.textContent = 'Validated JSON';
+      // Keep validated JSON visible so streamed output stays inspectable (user can click Hide JSON)
+      els.aiStreamLabel.textContent = `Validated JSON · ${chunkCount} ${chunkCount === 1 ? 'chunk' : 'chunks'}`;
       els.aiStreamText.textContent = JSON.stringify(result.data, null, 2);
-      setRawJsonVisible(false);
+      setRawJsonVisible(true);
       renderAiResult(result.data);
+      els.aiResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
       els.aiStatusBadge.className = 'ai-status-badge is-retry';
       els.aiStatusBadge.textContent = 'Validation failed (2/2)';
@@ -809,16 +834,25 @@ async function handleAiSubmit() {
       els.aiErrorBox.hidden = false;
     }
   } catch (err) {
+    clearInterval(elapsedTimer);
+    els.aiStreamText.classList.remove('is-streaming');
     if (err?.name === 'AbortError') {
       els.aiStatusBadge.className = 'ai-status-badge';
       els.aiStatusBadge.textContent = 'Cancelled';
+      if (chunkCount === 0) {
+        els.aiStreamBox.hidden = true;
+      }
     } else {
       els.aiStatusBadge.className = 'ai-status-badge is-retry';
       els.aiStatusBadge.textContent = 'Request failed';
+      if (chunkCount === 0) {
+        els.aiStreamBox.hidden = true;
+      }
       els.aiErrorBox.textContent = err?.message || 'Unexpected error calling LLM API.';
       els.aiErrorBox.hidden = false;
     }
   } finally {
+    clearInterval(elapsedTimer);
     state.aiAbortController = null;
     setAiBusy(false);
   }

@@ -81,6 +81,39 @@ async function readErrorBody(response) {
   }
 }
 
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
+function createTimeoutSignal(externalSignal, timeoutMs) {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const timer =
+    Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : null;
+
+  return {
+    signal: controller.signal,
+    didTimeout: () => timedOut,
+    cleanup: () => {
+      if (timer) clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  };
+}
+
 /**
  * Streams a reply from Google Gemini via `streamGenerateContent?alt=sse`.
  */
@@ -90,7 +123,9 @@ export async function streamGemini({
   systemPrompt,
   userPrompt,
   onChunk,
+  onThinking,
   signal,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = globalThis.fetch,
   useNativeJsonMode = true
 }) {
@@ -98,19 +133,28 @@ export async function streamGemini({
     modelId
   )}:streamGenerateContent?alt=sse`;
 
+  const isGemini3OrNewer = /^gemini-[34]/.test(modelId);
   const generationConfig = {
-    temperature: 0.1,
     maxOutputTokens: 4096
   };
+
+  // Gemini 3+ ignores deprecated temperature; keep it for Gemini 2.5
+  if (!isGemini3OrNewer) {
+    generationConfig.temperature = 0.1;
+  }
 
   if (useNativeJsonMode) {
     generationConfig.responseMimeType = 'application/json';
     generationConfig.responseSchema = GEMINI_RESPONSE_SCHEMA;
   }
 
-  // Disable thinking tokens on Gemini 2.5 Flash variants for fast streaming TTFT & lower cost
+  // Control thinking so streaming begins quickly instead of stalling silently
   if (modelId.startsWith('gemini-2.5-')) {
     generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  } else if (modelId.startsWith('gemini-3.') && modelId.includes('flash-lite')) {
+    generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+  } else if (isGemini3OrNewer) {
+    generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
   }
 
   const body = {
@@ -132,58 +176,74 @@ export async function streamGemini({
   let inputTokens = 0;
   let outputTokens = 0;
 
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
-    body: JSON.stringify(body),
-    signal
-  });
+  const guard = createTimeoutSignal(signal, timeoutMs);
 
-  if (!response.ok) {
-    throw new Error(`Gemini API error — ${await readErrorBody(response)}`);
-  }
+  try {
+    const response = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify(body),
+      signal: guard.signal
+    });
 
-  await consumeSseStream(response, (payload) => {
-    let chunk;
-    try {
-      chunk = JSON.parse(payload);
-    } catch {
-      return;
+    if (!response.ok) {
+      throw new Error(`Gemini API error — ${await readErrorBody(response)}`);
     }
 
-    if (chunk?.error?.message) {
-      throw new Error(`Gemini stream error: ${chunk.error.message}`);
-    }
+    await consumeSseStream(response, (payload) => {
+      let chunk;
+      try {
+        chunk = JSON.parse(payload);
+      } catch {
+        return;
+      }
 
-    const parts = chunk?.candidates?.[0]?.content?.parts;
-    if (Array.isArray(parts)) {
-      for (const part of parts) {
-        if (part?.thought) continue;
-        if (typeof part?.text === 'string' && part.text.length > 0) {
-          if (ttftMs === null) {
-            ttftMs = Math.round(nowMs() - startedAt);
+      if (chunk?.error?.message) {
+        throw new Error(`Gemini stream error: ${chunk.error.message}`);
+      }
+
+      const parts = chunk?.candidates?.[0]?.content?.parts;
+      if (Array.isArray(parts)) {
+        for (const part of parts) {
+          if (part?.thought) {
+            onThinking?.();
+            continue;
           }
-          fullText += part.text;
-          onChunk?.(part.text, fullText);
+          if (typeof part?.text === 'string' && part.text.length > 0) {
+            if (ttftMs === null) {
+              ttftMs = Math.round(nowMs() - startedAt);
+            }
+            fullText += part.text;
+            onChunk?.(part.text, fullText);
+          }
         }
       }
-    }
 
-    const meta = chunk?.usageMetadata;
-    if (meta && typeof meta === 'object') {
-      if (typeof meta.promptTokenCount === 'number') {
-        inputTokens = meta.promptTokenCount;
+      const meta = chunk?.usageMetadata;
+      if (meta && typeof meta === 'object') {
+        if (typeof meta.promptTokenCount === 'number') {
+          inputTokens = meta.promptTokenCount;
+        }
+        const cand = typeof meta.candidatesTokenCount === 'number' ? meta.candidatesTokenCount : 0;
+        const thoughts = typeof meta.thoughtsTokenCount === 'number' ? meta.thoughtsTokenCount : 0;
+        if (cand + thoughts > 0) {
+          outputTokens = cand + thoughts;
+        }
       }
-      const cand = typeof meta.candidatesTokenCount === 'number' ? meta.candidatesTokenCount : 0;
-      const thoughts = typeof meta.thoughtsTokenCount === 'number' ? meta.thoughtsTokenCount : 0;
-      if (cand + thoughts > 0) {
-        outputTokens = cand + thoughts;
-      }
+    });
+  } catch (err) {
+    if (guard.didTimeout()) {
+      throw new Error(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s waiting for ${modelId}. Try switching to Gemini 3.5 Flash-Lite in Settings or retry.`
+      );
     }
-  });
+    throw err;
+  } finally {
+    guard.cleanup();
+  }
 
   const latencyMs = Math.round(nowMs() - startedAt);
   return {
@@ -206,6 +266,7 @@ export async function streamAnthropic({
   userPrompt,
   onChunk,
   signal,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = globalThis.fetch
 }) {
   const url = 'https://api.anthropic.com/v1/messages';
@@ -225,54 +286,65 @@ export async function streamAnthropic({
   let inputTokens = 0;
   let outputTokens = 0;
 
-  const response = await fetchImpl(url, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true'
-    },
-    body: JSON.stringify(body),
-    signal
-  });
+  const guard = createTimeoutSignal(signal, timeoutMs);
 
-  if (!response.ok) {
-    throw new Error(`Anthropic API error — ${await readErrorBody(response)}`);
-  }
+  try {
+    const response = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify(body),
+      signal: guard.signal
+    });
 
-  await consumeSseStream(response, (payload) => {
-    let event;
-    try {
-      event = JSON.parse(payload);
-    } catch {
-      return;
+    if (!response.ok) {
+      throw new Error(`Anthropic API error — ${await readErrorBody(response)}`);
     }
 
-    if (event.type === 'error') {
-      throw new Error(`Anthropic stream error: ${event?.error?.message || 'Unknown error'}`);
-    }
-
-    if (event.type === 'message_start') {
-      const inTok = event?.message?.usage?.input_tokens;
-      if (typeof inTok === 'number') {
-        inputTokens = inTok;
+    await consumeSseStream(response, (payload) => {
+      let event;
+      try {
+        event = JSON.parse(payload);
+      } catch {
+        return;
       }
-    } else if (event.type === 'content_block_delta') {
-      if (event?.delta?.type === 'text_delta' && typeof event.delta.text === 'string' && event.delta.text.length > 0) {
-        if (ttftMs === null) {
-          ttftMs = Math.round(nowMs() - startedAt);
+
+      if (event.type === 'error') {
+        throw new Error(`Anthropic stream error: ${event?.error?.message || 'Unknown error'}`);
+      }
+
+      if (event.type === 'message_start') {
+        const inTok = event?.message?.usage?.input_tokens;
+        if (typeof inTok === 'number') {
+          inputTokens = inTok;
         }
-        fullText += event.delta.text;
-        onChunk?.(event.delta.text, fullText);
+      } else if (event.type === 'content_block_delta') {
+        if (event?.delta?.type === 'text_delta' && typeof event.delta.text === 'string' && event.delta.text.length > 0) {
+          if (ttftMs === null) {
+            ttftMs = Math.round(nowMs() - startedAt);
+          }
+          fullText += event.delta.text;
+          onChunk?.(event.delta.text, fullText);
+        }
+      } else if (event.type === 'message_delta') {
+        const outTok = event?.usage?.output_tokens;
+        if (typeof outTok === 'number') {
+          outputTokens = outTok;
+        }
       }
-    } else if (event.type === 'message_delta') {
-      const outTok = event?.usage?.output_tokens;
-      if (typeof outTok === 'number') {
-        outputTokens = outTok;
-      }
+    });
+  } catch (err) {
+    if (guard.didTimeout()) {
+      throw new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s waiting for ${modelId}.`);
     }
-  });
+    throw err;
+  } finally {
+    guard.cleanup();
+  }
 
   const latencyMs = Math.round(nowMs() - startedAt);
   return {
@@ -314,6 +386,7 @@ export async function streamModelResponse(options) {
  * @param {(delta: string, fullText: string, meta: { attempt: number }) => void} [options.onChunk]
  * @param {(status: { phase: string, attempt: number, error?: string }) => void} [options.onStatus]
  * @param {AbortSignal} [options.signal]
+ * @param {number} [options.timeoutMs]
  * @param {typeof fetch} [options.fetchImpl]
  * @param {boolean} [options.useNativeJsonMode]
  * @param {boolean} [options.simulateFirstFailure] - Optional demo toggle: injects a schema error on attempt 1 so real retry recovery can be observed
@@ -327,6 +400,7 @@ export async function runStructuredCurrencyQuery({
   onChunk,
   onStatus,
   signal,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
   fetchImpl = globalThis.fetch,
   useNativeJsonMode = true,
   simulateFirstFailure = false
@@ -347,8 +421,10 @@ export async function runStructuredCurrencyQuery({
     apiKey,
     systemPrompt,
     userPrompt: prompt,
+    onThinking: () => onStatus?.({ phase: 'thinking', attempt: 1 }),
     onChunk: (delta, full) => onChunk?.(delta, full, { attempt: 1 }),
     signal,
+    timeoutMs,
     fetchImpl,
     useNativeJsonMode
   });
@@ -392,8 +468,10 @@ export async function runStructuredCurrencyQuery({
     apiKey,
     systemPrompt,
     userPrompt: retryPrompt,
+    onThinking: () => onStatus?.({ phase: 'thinking', attempt: 2 }),
     onChunk: (delta, full) => onChunk?.(delta, full, { attempt: 2 }),
     signal,
+    timeoutMs,
     fetchImpl,
     useNativeJsonMode
   });
