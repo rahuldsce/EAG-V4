@@ -23,28 +23,30 @@ test('Assignment 2 manifest includes Gemini and Anthropic host permissions', () 
 });
 
 test('getModelConfig resolves known models and falls back to default', () => {
-  assert.equal(getModelConfig(DEFAULT_MODEL_ID).id, DEFAULT_MODEL_ID);
-  assert.equal(getModelConfig('claude-haiku-4-5-20251001').provider, 'anthropic');
+  assert.equal(DEFAULT_MODEL_ID, 'gemini-3.8-flash');
+  assert.equal(getModelConfig(DEFAULT_MODEL_ID).id, 'gemini-3.8-flash');
+  assert.equal(getModelConfig('gemini-3.5-flash-lite').provider, 'gemini');
+  assert.equal(getModelConfig('claude-haiku-5-5').provider, 'anthropic');
   assert.equal(getModelConfig('unknown-model').id, MODELS[0].id);
 });
 
 test('getApiKeyForModel selects the right provider key and trims whitespace', () => {
   const settings = {
-    modelId: 'gemini-2.5-flash',
+    modelId: 'gemini-3.8-flash',
     geminiApiKey: '  gm-key-123  ',
     anthropicApiKey: '  ant-key-456 '
   };
-  assert.equal(getApiKeyForModel(settings, 'gemini-2.5-flash'), 'gm-key-123');
-  assert.equal(getApiKeyForModel(settings, 'claude-haiku-4-5-20251001'), 'ant-key-456');
-  assert.equal(getApiKeyForModel(null, 'gemini-2.5-flash'), '');
+  assert.equal(getApiKeyForModel(settings, 'gemini-3.8-flash'), 'gm-key-123');
+  assert.equal(getApiKeyForModel(settings, 'claude-haiku-5-5'), 'ant-key-456');
+  assert.equal(getApiKeyForModel(null, 'gemini-3.8-flash'), '');
 });
 
 test('estimateCostUsd calculates token costs accurately', () => {
-  // Gemini 2.5 Flash: $0.30/1M input, $2.50/1M output
-  const geminiCost = estimateCostUsd('gemini-2.5-flash', 1000, 500);
-  assert.ok(Math.abs(geminiCost - (0.0003 + 0.00125)) < 1e-12);
+  // Gemini 3.8 Flash: $0.75/1M input, $3.75/1M output
+  const flashCost = estimateCostUsd('gemini-3.8-flash', 1000, 500);
+  assert.ok(Math.abs(flashCost - (0.00075 + 0.001875)) < 1e-12);
 
-  // Claude Haiku 4.5: $1.00/1M input, $5.00/1M output
-  const claudeCost = estimateCostUsd('claude-haiku-4-5-20251001', 1000, 500);
-  assert.ok(Math.abs(claudeCost - (0.001 + 0.0025)) < 1e-12);
+  // Gemini 3.5 Flash-Lite: $0.30/1M input, $2.50/1M output
+  const liteCost = estimateCostUsd('gemini-3.5-flash-lite', 1000, 500);
+  assert.ok(Math.abs(liteCost - (0.0003 + 0.00125)) < 1e-12);
 });

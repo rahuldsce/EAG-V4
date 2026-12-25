@@ -4,8 +4,8 @@ Built on top of Session 1's **QuickRate** Chrome extension (Manifest V3), **Quic
 
 ## What Was Added in Assignment 2
 
-- **Gemini Flash & Claude Haiku integration (`llm.js`, `models.js`):**
-  - Supports **Gemini 2.5 Flash**, **Gemini 2.5 Flash-Lite**, **Claude Haiku 4.5**, and **Claude 3.5 Haiku**.
+- **Gemini Flash integration (with optional Claude Haiku support) (`llm.js`, `models.js`):**
+  - Works 100% on the **Google AI Studio Free Tier** with a single Gemini API key (scoped to your `EAG-V4` project): **Gemini 3.8 Flash**, **Gemini 3.5 Flash-Lite**, and **Gemini 3.1 Flash-Lite** (plus optional **Claude Haiku 5.5 / 4.5** if an Anthropic key is added).
   - API keys are configured inside the extension's **Settings (⚙️)** drawer and stored locally in `chrome.storage.local` (never committed to Git).
 - **Real-time SSE Streaming:**
   - Streams replies live chunk-by-chunk (`streamGenerateContent?alt=sse` for Gemini; `v1/messages` with `stream: true` for Anthropic) so the output appears immediately as it arrives, with a **Stop** button (`AbortController`) to cancel in-flight requests.
@@ -26,8 +26,8 @@ Built on top of Session 1's **QuickRate** Chrome extension (Manifest V3), **Quic
 3. Click **Load unpacked** and select the `Assignment 2` folder.
 4. Click the **QuickRate AI** toolbar icon.
 5. Click the **⚙️ Settings** icon in the top-right header:
-   - Choose your model (**Gemini 2.5 Flash** or **Claude Haiku 4.5**).
-   - Paste your Gemini and/or Anthropic API key and click **Save settings**.
+   - Choose your model (**Gemini 3.8 Flash** is selected by default).
+   - Paste your free `EAG-V4` Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) and click **Save settings**.
 6. Switch to the **AI Ask** tab, pick an example chip (or type your own multi-currency / bill-split question), and click **Ask AI**.
 
 ---
@@ -74,10 +74,10 @@ The benchmark evaluates **10 fixed baseline tasks** (`eval/tasks.json`) against 
 <!-- BENCHMARK_TABLE_START -->
 | Model | Task Success | Valid-JSON Rate (1st Try / After Retry) | Avg Latency (TTFT / Total) | Cost (Total / Avg per Task) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Gemini 2.5 Flash** (`gemini-2.5-flash`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
-| **Claude Haiku 4.5** (`claude-haiku-4-5-20251001`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
+| **Gemini 3.8 Flash** (`gemini-3.8-flash`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
+| **Gemini 3.5 Flash-Lite** (`gemini-3.5-flash-lite`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
 
-_Run `node eval/benchmark.mjs --write-results` with your API key(s) to populate live metrics in this table automatically._
+_Run `GEMINI_API_KEY="..." node eval/benchmark.mjs --write-results` to populate live metrics in this table automatically._
 <!-- BENCHMARK_TABLE_END -->
 
 ### Run the Benchmark Yourself
@@ -87,13 +87,13 @@ _Run `node eval/benchmark.mjs --write-results` with your API key(s) to populate 
 ```bash
 cd "Assignment 2"
 
-# Compare Gemini 2.5 Flash vs Claude Haiku 4.5 (updates this README table automatically)
-GEMINI_API_KEY="your-gemini-key" ANTHROPIC_API_KEY="your-anthropic-key" \
+# Compare Gemini 3.8 Flash vs Gemini 3.5 Flash-Lite (free tier, single Gemini key)
+GEMINI_API_KEY="your-gemini-key" \
   node eval/benchmark.mjs --write-results
 
-# Or compare two Gemini Flash models if you only have a Gemini key
-GEMINI_API_KEY="your-gemini-key" \
-  node eval/benchmark.mjs --models gemini-2.5-flash,gemini-2.5-flash-lite --write-results
+# Optional: compare Gemini 3.8 Flash vs Claude Haiku 5.5 if you also have an Anthropic key
+GEMINI_API_KEY="your-gemini-key" ANTHROPIC_API_KEY="your-anthropic-key" \
+  node eval/benchmark.mjs --write-results
 ```
 
 ---

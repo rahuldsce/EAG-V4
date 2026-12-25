@@ -58,13 +58,13 @@ function resolveDefaultModels(env) {
   const hasAnthropic = Boolean(env.ANTHROPIC_API_KEY?.trim());
 
   if (hasGemini && hasAnthropic) {
-    return ['gemini-2.5-flash', 'claude-haiku-4-5-20251001'];
+    return ['gemini-3.8-flash', 'claude-haiku-5-5'];
   }
   if (hasGemini) {
-    return ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+    return ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   }
   if (hasAnthropic) {
-    return ['claude-haiku-4-5-20251001', 'claude-3-5-haiku-20241022'];
+    return ['claude-haiku-5-5', 'claude-haiku-4-5-20251001'];
   }
   return [];
 }
