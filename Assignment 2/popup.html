@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickRate — Currency Converter</title>
+  <link rel="icon" href="icons/icon32.png" type="image/png">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2.5 5.5H13M13 5.5L10.25 2.75M13 5.5L10.25 8.25" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13.5 10.5H3M3 10.5L5.75 7.75M3 10.5L5.75 13.25" stroke="#B7F0D0" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h1 class="brand-title">QuickRate</h1>
+      </div>
+      <div class="header-actions">
+        <span class="status-label" id="status-label" aria-live="polite">Loading…</span>
+        <button
+          type="button"
+          class="icon-btn"
+          id="refresh-btn"
+          title="Refresh exchange rates"
+          aria-label="Refresh exchange rates"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.65 4.35A6.25 6.25 0 1 0 14.2 9M13.65 4.35V1.75M13.65 4.35H11.05" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          id="settings-btn"
+          title="AI model & API key settings"
+          aria-label="AI settings"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.25" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M8 1.75V3.1M8 12.9V14.25M1.75 8H3.1M12.9 8H14.25M3.58 3.58L4.54 4.54M11.46 11.46L12.42 12.42M12.42 3.58L11.46 4.54M4.54 11.46L3.58 12.42" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs" role="tablist" aria-label="QuickRate mode">
+      <button
+        type="button"
+        class="mode-tab is-active"
+        id="tab-converter"
+        role="tab"
+        aria-selected="true"
+        aria-controls="converter-panel"
+        data-mode="converter"
+      >Converter</button>
+      <button
+        type="button"
+        class="mode-tab"
+        id="tab-ai"
+        role="tab"
+        aria-selected="false"
+        aria-controls="ai-panel"
+        data-mode="ai"
+      >AI Ask</button>
+    </nav>
+
+    <main class="converter" id="converter-panel" role="tabpanel" aria-labelledby="tab-converter">
+      <section class="currency-box" id="from-box">
+        <div class="box-meta">
+          <label class="box-label" for="from-amount">From</label>
+          <span class="currency-full-name" id="from-name">US Dollar</span>
+        </div>
+        <div class="box-row">
+          <button
+            type="button"
+            class="currency-trigger"
+            id="from-currency-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Select source currency"
+          >
+            <span class="flag" id="from-flag" aria-hidden="true">🇺🇸</span>
+            <span class="code" id="from-code">USD</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="amount-field">
+            <span class="currency-symbol" id="from-symbol" aria-hidden="true">$</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              id="from-amount"
+              class="amount-input"
+              value="1"
+              placeholder="0"
+              aria-label="Amount to convert"
+            >
+          </div>
+        </div>
+      </section>
+
+      <div class="swap-row">
+        <button
+          type="button"
+          class="swap-btn"
+          id="swap-btn"
+          title="Swap currencies (Alt+S)"
+          aria-label="Swap currencies"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.25 2.75V13.25M5.25 13.25L2.75 10.75M5.25 13.25L7.75 10.75" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.75 13.25V2.75M10.75 2.75L8.25 5.25M10.75 2.75L13.25 5.25" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <section class="currency-box" id="to-box">
+        <div class="box-meta">
+          <label class="box-label" for="to-amount">To</label>
+          <div class="box-meta-right">
+            <span class="currency-full-name" id="to-name">Euro</span>
+            <button
+              type="button"
+              class="copy-btn"
+              id="copy-btn"
+              title="Copy converted amount"
+              aria-label="Copy converted amount"
+            >
+              <svg class="copy-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M10.5 5.5V3.75A1.25 1.25 0 0 0 9.25 2.5H3.75A1.25 1.25 0 0 0 2.5 3.75V9.25A1.25 1.25 0 0 0 3.75 10.5H5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <span id="copy-label">Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="box-row">
+          <button
+            type="button"
+            class="currency-trigger"
+            id="to-currency-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Select target currency"
+          >
+            <span class="flag" id="to-flag" aria-hidden="true">🇪🇺</span>
+            <span class="code" id="to-code">EUR</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="amount-field">
+            <span class="currency-symbol" id="to-symbol" aria-hidden="true">€</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              id="to-amount"
+              class="amount-input"
+              value=""
+              placeholder="0"
+              aria-label="Converted amount"
+            >
+          </div>
+        </div>
+      </section>
+
+      <div class="quick-amounts" role="group" aria-label="Quick preset amounts">
+        <button type="button" class="chip" data-amount="1">1</button>
+        <button type="button" class="chip" data-amount="10">10</button>
+        <button type="button" class="chip" data-amount="50">50</button>
+        <button type="button" class="chip" data-amount="100">100</button>
+        <button type="button" class="chip" data-amount="1000">1,000</button>
+      </div>
+
+      <section class="rate-summary" aria-label="Exchange rate details">
+        <div class="rate-line primary" id="rate-primary">1 USD = — EUR</div>
+        <div class="rate-line inverse" id="rate-inverse">1 EUR = — USD</div>
+      </section>
+    </main>
+
+    <!-- AI Currency Assistant Panel -->
+    <section class="ai-panel" id="ai-panel" role="tabpanel" aria-labelledby="tab-ai" hidden>
+      <div class="ai-bar">
+        <button type="button" class="ai-model-pill" id="ai-model-pill" title="Change model or API key">
+          <span class="ai-key-dot" id="ai-key-dot" aria-hidden="true"></span>
+          <span id="ai-model-label">Gemini 2.5 Flash</span>
+        </button>
+        <button type="button" class="ai-key-cta" id="ai-key-cta" hidden>Add API key</button>
+      </div>
+
+      <div class="ai-prompt-card">
+        <label class="box-label" for="ai-prompt">Ask about currencies</label>
+        <textarea
+          id="ai-prompt"
+          class="ai-prompt-input"
+          rows="3"
+          placeholder="e.g. I have €250 and £120 — how much is that total in INR?"
+          spellcheck="true"
+        ></textarea>
+        <div class="ai-examples" role="group" aria-label="Example prompts">
+          <button type="button" class="ai-example-chip" data-prompt="I have €250 and £120, how much is that total in INR?">€250 + £120 → INR</button>
+          <button type="button" class="ai-example-chip" data-prompt="Split a ¥18,500 Tokyo dinner bill among 4 friends in USD">Split ¥18,500 ÷ 4</button>
+          <button type="button" class="ai-example-chip" data-prompt="Convert 2.5 lakhs INR to USD">2.5 lakhs INR → USD</button>
+        </div>
+        <div class="ai-actions-row">
+          <span class="ai-shortcut-hint">Ctrl/⌘ + Enter</span>
+          <button type="button" class="ai-submit-btn" id="ai-submit-btn">Ask AI</button>
+        </div>
+      </div>
+
+      <div class="ai-output-area" id="ai-output-area" aria-live="polite">
+        <div class="ai-status-bar" id="ai-status-bar" hidden>
+          <span class="ai-status-badge" id="ai-status-badge">Ready</span>
+          <span class="ai-metrics" id="ai-metrics"></span>
+        </div>
+
+        <div class="ai-stream-box" id="ai-stream-box" hidden>
+          <div class="ai-stream-header">
+            <span class="box-label">Live Stream</span>
+            <button type="button" class="ai-toggle-raw" id="ai-toggle-raw" hidden>Hide JSON</button>
+          </div>
+          <pre class="ai-stream-text" id="ai-stream-text"></pre>
+        </div>
+
+        <div class="ai-result-card" id="ai-result-card" hidden>
+          <div class="ai-result-top">
+            <div>
+              <div class="box-label" id="ai-result-intent">Result</div>
+              <div class="ai-result-total" id="ai-result-total">—</div>
+            </div>
+            <button type="button" class="copy-btn" id="ai-apply-btn" hidden>Apply to converter</button>
+          </div>
+          <p class="ai-result-summary" id="ai-result-summary"></p>
+          <div class="ai-result-items" id="ai-result-items"></div>
+          <ul class="ai-result-assumptions" id="ai-result-assumptions" hidden></ul>
+        </div>
+
+        <div class="ai-error-box" id="ai-error-box" hidden></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="source-info">Fetching live rates…</span>
+    </footer>
+
+    <!-- Searchable Currency Picker Drawer -->
+    <div class="picker-overlay" id="picker-overlay" hidden>
+      <div class="picker-header">
+        <h2 class="picker-title" id="picker-title">Select currency</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          id="picker-close-btn"
+          aria-label="Close currency picker"
+          title="Close (Esc)"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="picker-search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7.25" cy="7.25" r="4.75" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M10.75 10.75L13.75 13.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input
+          type="text"
+          id="picker-search"
+          class="picker-search"
+          placeholder="Search code, name, or symbol…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search currencies"
+        >
+        <button
+          type="button"
+          class="search-clear"
+          id="picker-clear-btn"
+          aria-label="Clear search"
+          hidden
+        >×</button>
+      </div>
+      <div class="picker-list" id="picker-list" role="listbox" aria-label="Currencies"></div>
+    </div>
+
+    <!-- AI Settings Drawer -->
+    <div class="picker-overlay" id="settings-overlay" hidden>
+      <div class="picker-header">
+        <h2 class="picker-title">AI Settings</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          id="settings-close-btn"
+          aria-label="Close AI settings"
+          title="Close (Esc)"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <form class="settings-body" id="settings-form">
+        <div class="settings-field">
+          <label class="box-label" for="settings-model">Model</label>
+          <select id="settings-model" class="settings-select"></select>
+        </div>
+
+        <div class="settings-field">
+          <label class="box-label" for="settings-gemini-key">Gemini API Key</label>
+          <div class="secret-input-wrap">
+            <input
+              type="password"
+              id="settings-gemini-key"
+              class="settings-input"
+              placeholder="AIza…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="button" class="secret-toggle" data-target="settings-gemini-key" aria-label="Show Gemini API key">Show</button>
+          </div>
+        </div>
+
+        <div class="settings-field">
+          <label class="box-label" for="settings-anthropic-key">Anthropic API Key</label>
+          <div class="secret-input-wrap">
+            <input
+              type="password"
+              id="settings-anthropic-key"
+              class="settings-input"
+              placeholder="sk-ant-…"
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button type="button" class="secret-toggle" data-target="settings-anthropic-key" aria-label="Show Anthropic API key">Show</button>
+          </div>
+        </div>
+
+        <p class="settings-note">
+          Keys are stored locally in <code>chrome.storage.local</code> on your device and are only sent to the selected model API.
+        </p>
+
+        <div class="settings-actions">
+          <button type="button" class="settings-clear-btn" id="settings-clear-btn">Clear keys</button>
+          <button type="submit" class="ai-submit-btn" id="settings-save-btn">Save settings</button>
+        </div>
+        <div class="settings-feedback" id="settings-feedback" aria-live="polite"></div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
