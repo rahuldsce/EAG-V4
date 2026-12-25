@@ -212,8 +212,14 @@
           <button type="button" class="ai-example-chip" data-prompt="Convert 2.5 lakhs INR to USD">2.5 lakhs INR → USD</button>
         </div>
         <div class="ai-actions-row">
-          <span class="ai-shortcut-hint">Ctrl/⌘ + Enter</span>
-          <button type="button" class="ai-submit-btn" id="ai-submit-btn">Ask AI</button>
+          <label class="ai-demo-toggle" title="Simulate a schema error on attempt 1 to test automatic retry">
+            <input type="checkbox" id="ai-simulate-retry">
+            <span>Demo retry</span>
+          </label>
+          <div class="ai-actions-right">
+            <span class="ai-shortcut-hint">Ctrl/⌘+↵</span>
+            <button type="button" class="ai-submit-btn" id="ai-submit-btn">Ask AI</button>
+          </div>
         </div>
       </div>
 
@@ -223,9 +229,11 @@
           <span class="ai-metrics" id="ai-metrics"></span>
         </div>
 
+        <div class="ai-retry-note" id="ai-retry-note" hidden></div>
+
         <div class="ai-stream-box" id="ai-stream-box" hidden>
           <div class="ai-stream-header">
-            <span class="box-label">Live Stream</span>
+            <span class="box-label" id="ai-stream-label">Live Stream</span>
             <button type="button" class="ai-toggle-raw" id="ai-toggle-raw" hidden>Hide JSON</button>
           </div>
           <pre class="ai-stream-text" id="ai-stream-text"></pre>

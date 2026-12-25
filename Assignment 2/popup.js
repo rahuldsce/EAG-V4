@@ -20,6 +20,7 @@ import {
   getApiKeyForModel,
   getModelConfig
 } from './models.js';
+import { runStructuredCurrencyQuery } from './llm.js';
 
 const DEFAULT_PREFS = {
   from: 'USD',
@@ -34,6 +35,9 @@ const state = {
   activeMode: 'converter', // 'converter' | 'ai'
   settingsOpen: false,
   aiSettings: { ...DEFAULT_AI_SETTINGS },
+  aiAbortController: null,
+  lastAiData: null,
+  rawJsonVisible: true,
   rates: { ...FALLBACK_RATES },
   rateMeta: {
     updatedAt: null,
@@ -88,11 +92,14 @@ const els = {
   aiKeyCta: document.getElementById('ai-key-cta'),
   aiPrompt: document.getElementById('ai-prompt'),
   aiExampleChips: Array.from(document.querySelectorAll('.ai-example-chip[data-prompt]')),
+  aiSimulateRetry: document.getElementById('ai-simulate-retry'),
   aiSubmitBtn: document.getElementById('ai-submit-btn'),
   aiStatusBar: document.getElementById('ai-status-bar'),
   aiStatusBadge: document.getElementById('ai-status-badge'),
   aiMetrics: document.getElementById('ai-metrics'),
+  aiRetryNote: document.getElementById('ai-retry-note'),
   aiStreamBox: document.getElementById('ai-stream-box'),
+  aiStreamLabel: document.getElementById('ai-stream-label'),
   aiToggleRaw: document.getElementById('ai-toggle-raw'),
   aiStreamText: document.getElementById('ai-stream-text'),
   aiResultCard: document.getElementById('ai-result-card'),
@@ -574,11 +581,146 @@ async function clearApiKeys() {
   showSettingsFeedback('API keys cleared');
 }
 
-function handleAiSubmit() {
+function formatCurrencyDisplay(amount, currencyCode) {
+  if (!Number.isFinite(amount) || !currencyCode) return '—';
+  const meta = getCurrencyMeta(currencyCode);
+  const formatted = formatConvertedValue(amount, currencyCode);
+  const num = Number(formatted);
+  const localized = Number.isFinite(num)
+    ? num.toLocaleString('en-US', {
+        minimumFractionDigits: meta.decimals,
+        maximumFractionDigits: Math.max(meta.decimals, 4)
+      })
+    : formatted;
+  const sym = meta.symbol && meta.symbol !== meta.code ? `${meta.symbol}` : '';
+  return `${meta.flag} ${sym}${localized} ${meta.code}`.trim();
+}
+
+function formatMetricsSummary(result) {
+  const parts = [];
+  if (Number.isFinite(result.ttftMs)) {
+    parts.push(`TTFT ${result.ttftMs}ms`);
+  }
+  if (Number.isFinite(result.latencyMs)) {
+    const sec = (result.latencyMs / 1000).toFixed(2);
+    parts.push(`${sec}s`);
+  }
+  if (Number.isFinite(result.costUsd) && result.costUsd > 0) {
+    parts.push(`$${result.costUsd < 0.0001 ? result.costUsd.toFixed(6) : result.costUsd.toFixed(4)}`);
+  }
+  return parts.join(' · ');
+}
+
+function setRawJsonVisible(visible) {
+  state.rawJsonVisible = visible;
+  els.aiStreamText.hidden = !visible;
+  els.aiToggleRaw.textContent = visible ? 'Hide JSON' : 'Show JSON';
+}
+
+function renderAiResult(data) {
+  state.lastAiData = data;
+  els.aiResultIntent.textContent = String(data.intent || 'result').toUpperCase();
+
+  if (data.intent === 'unsupported' || data.total_in_target === null || !data.target_currency) {
+    els.aiResultTotal.textContent = 'Unsupported query';
+    els.aiApplyBtn.hidden = true;
+  } else {
+    els.aiResultTotal.textContent = formatCurrencyDisplay(data.total_in_target, data.target_currency);
+    const canApply =
+      Array.isArray(data.items) &&
+      data.items.length > 0 &&
+      Boolean(state.rates[data.items[0].original_currency]) &&
+      Boolean(state.rates[data.target_currency]);
+    els.aiApplyBtn.hidden = !canApply;
+  }
+
+  els.aiResultSummary.textContent = data.summary || '';
+
+  els.aiResultItems.innerHTML = '';
+  if (Array.isArray(data.items) && data.items.length > 0) {
+    els.aiResultItems.hidden = false;
+    for (const item of data.items) {
+      const row = document.createElement('div');
+      row.className = 'ai-result-item';
+
+      const label = document.createElement('span');
+      label.className = 'ai-result-item-label';
+      label.textContent = item.label;
+      label.title = item.label;
+
+      const val = document.createElement('span');
+      val.className = 'ai-result-item-val';
+      const origStr = `${formatConvertedValue(item.original_amount, item.original_currency)} ${item.original_currency}`;
+      const convStr = data.target_currency
+        ? `${formatConvertedValue(item.converted_amount, data.target_currency)} ${data.target_currency}`
+        : String(item.converted_amount);
+      val.textContent = `${origStr} → ${convStr}`;
+
+      row.append(label, val);
+      els.aiResultItems.appendChild(row);
+    }
+  } else {
+    els.aiResultItems.hidden = true;
+  }
+
+  els.aiResultAssumptions.innerHTML = '';
+  if (Array.isArray(data.assumptions) && data.assumptions.length > 0) {
+    els.aiResultAssumptions.hidden = false;
+    for (const note of data.assumptions) {
+      const li = document.createElement('li');
+      li.textContent = note;
+      els.aiResultAssumptions.appendChild(li);
+    }
+  } else {
+    els.aiResultAssumptions.hidden = true;
+  }
+
+  els.aiResultCard.hidden = false;
+}
+
+function applyAiResultToConverter() {
+  const data = state.lastAiData;
+  if (!data || !data.target_currency || !Array.isArray(data.items) || data.items.length === 0) {
+    return;
+  }
+  const first = data.items[0];
+  if (!state.rates[first.original_currency] || !state.rates[data.target_currency]) {
+    return;
+  }
+
+  state.from = first.original_currency;
+  state.to = data.target_currency;
+  state.lastEdited = 'from';
+  els.fromAmount.value = String(first.original_amount);
+  recalculate('from');
+  savePrefs();
+  setMode('converter');
+}
+
+function setAiBusy(busy) {
+  if (busy) {
+    els.aiSubmitBtn.textContent = 'Stop';
+    els.aiSubmitBtn.classList.add('is-stop');
+  } else {
+    els.aiSubmitBtn.textContent = 'Ask AI';
+    els.aiSubmitBtn.classList.remove('is-stop');
+  }
+}
+
+async function handleAiSubmit() {
+  // If already streaming, clicking acts as Stop/Cancel
+  if (state.aiAbortController) {
+    state.aiAbortController.abort();
+    return;
+  }
+
   const prompt = els.aiPrompt.value.trim();
   els.aiErrorBox.hidden = true;
+  els.aiRetryNote.hidden = true;
   els.aiResultCard.hidden = true;
   els.aiStreamBox.hidden = true;
+  els.aiToggleRaw.hidden = true;
+  state.lastAiData = null;
 
   if (!prompt) {
     els.aiStatusBar.hidden = true;
@@ -597,14 +739,89 @@ function handleAiSubmit() {
     return;
   }
 
-  // Step 2 will connect streaming + JSON schema validation + 1-retry execution here.
+  const controller = new AbortController();
+  state.aiAbortController = controller;
+  setAiBusy(true);
+
   els.aiStatusBar.hidden = false;
   els.aiStatusBadge.className = 'ai-status-badge';
-  els.aiStatusBadge.textContent = 'Ready for Step 2';
+  els.aiStatusBadge.textContent = 'Streaming…';
   els.aiMetrics.textContent = model.label;
-  els.aiErrorBox.textContent =
-    'Step 1 UI & settings are ready. Next step will connect streaming LLM calls, JSON schema validation, and automatic retry-on-error.';
-  els.aiErrorBox.hidden = false;
+
+  els.aiStreamBox.hidden = false;
+  els.aiStreamLabel.textContent = 'Live Stream · Attempt 1';
+  els.aiStreamText.textContent = '';
+  setRawJsonVisible(true);
+
+  const simulateFirstFailure = Boolean(els.aiSimulateRetry?.checked);
+
+  try {
+    const result = await runStructuredCurrencyQuery({
+      prompt,
+      modelId: model.id,
+      apiKey,
+      rates: state.rates,
+      defaultTargetCurrency: state.to || 'USD',
+      signal: controller.signal,
+      simulateFirstFailure,
+      onStatus: ({ phase, attempt, error }) => {
+        if (phase === 'streaming') {
+          els.aiStatusBadge.className = 'ai-status-badge';
+          els.aiStatusBadge.textContent = attempt === 1 ? 'Streaming…' : 'Retrying (2/2)…';
+          els.aiStreamLabel.textContent = `Live Stream · Attempt ${attempt}`;
+        } else if (phase === 'validating') {
+          els.aiStatusBadge.className = 'ai-status-badge';
+          els.aiStatusBadge.textContent = 'Validating JSON…';
+        } else if (phase === 'retrying') {
+          els.aiStatusBadge.className = 'ai-status-badge is-retry';
+          els.aiStatusBadge.textContent = 'Retrying once…';
+          els.aiRetryNote.textContent = `Attempt 1 failed validation — retrying with error: ${error}`;
+          els.aiRetryNote.hidden = false;
+          els.aiStreamLabel.textContent = 'Live Stream · Attempt 2 (Retry)';
+          els.aiStreamText.textContent = '';
+        }
+      },
+      onChunk: (_delta, fullText) => {
+        els.aiStreamText.textContent = fullText;
+        els.aiStreamText.scrollTop = els.aiStreamText.scrollHeight;
+      }
+    });
+
+    els.aiMetrics.textContent = formatMetricsSummary(result);
+    els.aiToggleRaw.hidden = false;
+
+    if (result.ok) {
+      els.aiStatusBadge.className =
+        result.attempts === 1 ? 'ai-status-badge is-valid' : 'ai-status-badge is-retry';
+      els.aiStatusBadge.textContent =
+        result.attempts === 1 ? 'Valid JSON · 1st try' : 'Valid JSON · Retried once';
+
+      // Format validated JSON nicely in the inspectable raw box and collapse it so the card shines
+      els.aiStreamLabel.textContent = 'Validated JSON';
+      els.aiStreamText.textContent = JSON.stringify(result.data, null, 2);
+      setRawJsonVisible(false);
+      renderAiResult(result.data);
+    } else {
+      els.aiStatusBadge.className = 'ai-status-badge is-retry';
+      els.aiStatusBadge.textContent = 'Validation failed (2/2)';
+      els.aiStreamLabel.textContent = 'Last Raw Output';
+      els.aiErrorBox.textContent = `Model failed schema validation after 1 retry. ${result.error}`;
+      els.aiErrorBox.hidden = false;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      els.aiStatusBadge.className = 'ai-status-badge';
+      els.aiStatusBadge.textContent = 'Cancelled';
+    } else {
+      els.aiStatusBadge.className = 'ai-status-badge is-retry';
+      els.aiStatusBadge.textContent = 'Request failed';
+      els.aiErrorBox.textContent = err?.message || 'Unexpected error calling LLM API.';
+      els.aiErrorBox.hidden = false;
+    }
+  } finally {
+    state.aiAbortController = null;
+    setAiBusy(false);
+  }
 }
 
 /* --- Event Wiring --- */
@@ -618,6 +835,8 @@ function bindEvents() {
   els.settingsClearBtn.addEventListener('click', clearApiKeys);
   els.aiModelPill.addEventListener('click', openSettings);
   els.aiKeyCta.addEventListener('click', openSettings);
+  els.aiToggleRaw.addEventListener('click', () => setRawJsonVisible(!state.rawJsonVisible));
+  els.aiApplyBtn.addEventListener('click', applyAiResultToConverter);
 
   for (const btn of els.secretToggles) {
     btn.addEventListener('click', () => {

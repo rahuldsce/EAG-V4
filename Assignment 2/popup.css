@@ -810,7 +810,29 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding-top: 2px;
+}
+
+.ai-demo-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ai-demo-toggle input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ai-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .ai-shortcut-hint {
@@ -833,6 +855,14 @@ select {
 
 .ai-submit-btn:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+
+.ai-submit-btn.is-stop {
+  background: #8a2c24;
+}
+
+.ai-submit-btn.is-stop:hover:not(:disabled) {
+  background: #72211b;
 }
 
 .ai-submit-btn:disabled {
@@ -884,6 +914,20 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
+.ai-retry-note {
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(138, 83, 0, 0.22);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.ai-retry-note[hidden] {
+  display: none;
+}
+
 .ai-stream-box {
   background: #171d18;
   color: #dff5e7;
@@ -927,6 +971,10 @@ select {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11.5px;
   line-height: 1.45;
+}
+
+.ai-stream-text[hidden] {
+  display: none;
 }
 
 .ai-result-card {
