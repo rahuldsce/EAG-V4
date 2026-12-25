@@ -1,34 +1,129 @@
-# QuickRate — Currency Converter Chrome Extension
+# QuickRate AI — Streaming, Schema-Validated Currency Assistant (Assignment 2)
 
-A fast, lightweight Chrome extension (Manifest V3) to convert between world currencies with live exchange rates, instant search, bidirectional editing, and offline fallback.
+Built on top of Session 1's **QuickRate** Chrome extension (Manifest V3), **QuickRate AI** adds a natural-language currency & travel-math assistant powered by **Google Gemini Flash** and **Anthropic Claude Haiku** with **live token streaming**, **strict JSON schema validation**, **automatic 1-retry error recovery**, and a reproducible **two-model benchmark suite**.
 
-## Features
+## What Was Added in Assignment 2
 
-- **Live exchange rates (no API key needed):** Fetches daily mid-market rates from `open.er-api.com` with automatic failover to `api.frankfurter.dev` (ECB rates).
-- **1-hour local caching + offline fallback:** Caches rates in `chrome.storage.local` so the popup opens instantaneously, and falls back to bundled reference rates when offline.
-- **Bidirectional conversion:** Type into either the **From** or **To** input to convert in either direction in real time.
-- **Searchable currency picker:** Search 160+ currencies by ISO code (`USD`, `INR`, `EUR`), name (`Rupee`, `Yen`), or symbol (`$`, `₹`, `€`) with full keyboard navigation (`↑`, `↓`, `Enter`, `Esc`).
-- **Quick actions:** One-click swap (`Alt+S`), quick amount presets (`1`, `10`, `50`, `100`, `1,000`), and one-click copy of the converted value.
-- **Remembers your last pair:** Automatically restores your last selected currencies and amount.
+- **Gemini Flash & Claude Haiku integration (`llm.js`, `models.js`):**
+  - Supports **Gemini 2.5 Flash**, **Gemini 2.5 Flash-Lite**, **Claude Haiku 4.5**, and **Claude 3.5 Haiku**.
+  - API keys are configured inside the extension's **Settings (⚙️)** drawer and stored locally in `chrome.storage.local` (never committed to Git).
+- **Real-time SSE Streaming:**
+  - Streams replies live chunk-by-chunk (`streamGenerateContent?alt=sse` for Gemini; `v1/messages` with `stream: true` for Anthropic) so the output appears immediately as it arrives, with a **Stop** button (`AbortController`) to cancel in-flight requests.
+- **Strict JSON Schema Validation + Single Retry with Error Feedback (`schema.js`, `llm.js`):**
+  - Every model response is required to match a strict structured JSON schema (`intent`, `target_currency`, `items[]`, `total_in_target`, `summary`, `assumptions`).
+  - [`validateCurrencyResponse`](schema.js) parses raw JSON (rejecting prose/markdown fences) and validates every field, type, ISO-4217 currency code, and numeric constraint.
+  - When validation fails on Attempt 1, QuickRate AI automatically retries **once**, sending back the invalid output along with the **exact validation error message**.
+  - Includes a **Demo retry** checkbox in the AI Ask panel to trigger a real Attempt 1 schema error and demonstrate live retry recovery on demand.
+- **One-click Converter Sync:**
+  - Validated results render as a structured breakdown card with an **Apply to converter** button that populates the Session 1 converter directly.
 
-## Install in Chrome (Load Unpacked)
+---
+
+## Install & Run in Chrome (Load Unpacked)
 
 1. Open Chrome and navigate to `chrome://extensions/`.
-2. Enable **Developer mode** using the toggle in the top-right corner.
-3. Click **Load unpacked**.
-4. Select the `currency-converter-extension` folder.
-5. Pin **QuickRate** from the Chrome toolbar puzzle icon for one-click access.
+2. Enable **Developer mode** (top-right toggle).
+3. Click **Load unpacked** and select the `Assignment 2` folder.
+4. Click the **QuickRate AI** toolbar icon.
+5. Click the **⚙️ Settings** icon in the top-right header:
+   - Choose your model (**Gemini 2.5 Flash** or **Claude Haiku 4.5**).
+   - Paste your Gemini and/or Anthropic API key and click **Save settings**.
+6. Switch to the **AI Ask** tab, pick an example chip (or type your own multi-currency / bill-split question), and click **Ask AI**.
+
+---
+
+## Structured Output JSON Schema
+
+Every AI reply is validated against `RESPONSE_JSON_SCHEMA` in `schema.js`:
+
+```json
+{
+  "intent": "convert | split | sum | compare | unsupported",
+  "target_currency": "INR",
+  "items": [
+    {
+      "label": "Euro cash",
+      "original_amount": 250,
+      "original_currency": "EUR",
+      "converted_amount": 23206.52,
+      "rate_used": 92.8261
+    }
+  ],
+  "total_in_target": 36178.67,
+  "summary": "€250 and £120 equal ₹36,178.67 in total at current mid-market rates.",
+  "assumptions": ["Calculated using live QuickRate USD cross-rates"]
+}
+```
+
+---
+
+## Two-Model Benchmark Results
+
+The benchmark evaluates **10 fixed baseline tasks** (`eval/tasks.json`) against a pinned USD exchange rate table covering:
+1. Direct conversion (`$150 USD → INR`)
+2. Cross-rate with zero-decimal currency (`€45.50 → JPY`)
+3. Multi-currency sum (`€250 + £120 → INR`)
+4. Equal bill split (`¥18,500 ÷ 4 → USD`)
+5. Multi-night hotel + 12% tax (`$189 × 5 + 12% → EUR`)
+6. Regional numbering (`2.5 lakhs INR → USD`)
+7. Colloquial currency slang (`3 grand bucks + 50 quid → CAD`)
+8. Foreign transaction fee (`$1,299 + 3% FX fee → GBP`)
+9. Currency comparison (`500 CAD vs 350 GBP in AUD`)
+10. Out-of-scope guardrail (`Mumbai weather forecast` → `intent: "unsupported"`)
+
+<!-- BENCHMARK_TABLE_START -->
+| Model | Task Success | Valid-JSON Rate (1st Try / After Retry) | Avg Latency (TTFT / Total) | Cost (Total / Avg per Task) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Gemini 2.5 Flash** (`gemini-2.5-flash`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
+| **Claude Haiku 4.5** (`claude-haiku-4-5-20251001`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
+
+_Run `node eval/benchmark.mjs --write-results` with your API key(s) to populate live metrics in this table automatically._
+<!-- BENCHMARK_TABLE_END -->
+
+### Run the Benchmark Yourself
+
+`eval/benchmark.mjs` imports the **exact same `llm.js` streaming + validation + retry code** used in the Chrome extension:
+
+```bash
+cd "Assignment 2"
+
+# Compare Gemini 2.5 Flash vs Claude Haiku 4.5 (updates this README table automatically)
+GEMINI_API_KEY="your-gemini-key" ANTHROPIC_API_KEY="your-anthropic-key" \
+  node eval/benchmark.mjs --write-results
+
+# Or compare two Gemini Flash models if you only have a Gemini key
+GEMINI_API_KEY="your-gemini-key" \
+  node eval/benchmark.mjs --models gemini-2.5-flash,gemini-2.5-flash-lite --write-results
+```
+
+---
+
+## Demo Video
+
+- **YouTube Link:** _Add your unlisted/public YouTube link here after recording_
+
+### Suggested 2-Minute Recording Flow
+1. **Session 1 Converter (15s):** Open QuickRate AI and show live conversion + swap still working.
+2. **Live Streaming + Structured JSON (40s):** Switch to **AI Ask**, click `€250 + £120 → INR` (or type a custom query), click **Ask AI**, show tokens streaming live in the dark stream box, then show the validated structured card (`Valid JSON · 1st try`), latency/cost pill, **Show JSON** toggle, and **Apply to converter**.
+3. **Validation Failure → Automatic 1-Retry (35s):** Check **Demo retry**, run `Split ¥18,500 ÷ 4`, and point out the amber banner showing the exact validation error message sent to the model on retry followed by `Valid JSON · Retried once`.
+4. **Two-Model Results Table (20s):** Show the populated benchmark table in this `README.md` comparing success rate, valid-JSON rate, latency, and cost across both models.
+
+---
 
 ## Project Structure
 
-- `manifest.json` — Manifest V3 configuration and host permissions.
-- `popup.html` / `popup.css` / `popup.js` — Popup interface, searchable currency drawer, and interaction logic.
-- `rates.js` — Currency metadata, cross-rate math, formatting, caching, and live API failover.
-- `icons/` — Extension icons (`16`, `32`, `48`, `128` px).
-- `tests/rates.test.mjs` — Automated unit tests for conversion math, formatting, search, failover, and manifest validation.
+- `manifest.json` — Manifest V3 config (`v2.0.0`) with exchange-rate, Gemini, and Anthropic host permissions.
+- `popup.html` / `popup.css` / `popup.js` — Converter + AI Ask tabs, live streaming display, structured card, and local API-key Settings drawer.
+- `models.js` — Supported Gemini Flash & Claude Haiku model definitions and USD cost estimator.
+- `schema.js` — Structured JSON schema, strict validator, and live-rate prompt / retry prompt builders.
+- `llm.js` — SSE streaming adapters for Gemini and Anthropic plus `runStructuredCurrencyQuery` (1-retry orchestrator).
+- `rates.js` — Currency metadata, cross-rate math, formatting, caching, and live rate failover.
+- `eval/tasks.json` / `eval/grader.js` / `eval/benchmark.mjs` — 10-task baseline benchmark dataset, accuracy grader, and two-model CLI runner.
+- `tests/` — Automated Node.js unit tests (`rates.test.mjs`, `models.test.mjs`, `llm.test.mjs`, `eval.test.mjs`).
 
-## Run Tests
+## Run Automated Tests
 
 ```bash
-node --test tests/rates.test.mjs
+cd "Assignment 2"
+node --test tests/*.test.mjs
 ```
