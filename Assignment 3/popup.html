@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PriceScout Agent</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <header class="header">
+        <div class="brand">
+          <img src="icons/icon32.png" alt="PriceScout" class="brand-icon" />
+          <div>
+            <h1 class="brand-title">PriceScout Agent</h1>
+            <p class="brand-sub">Multi-Turn AI Price Comparison</p>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="country-switch" role="group" aria-label="Select country">
+            <button id="countryInBtn" class="country-btn active" type="button" data-country="IN">
+              🇮🇳 IN
+            </button>
+            <button id="countryUsBtn" class="country-btn" type="button" data-country="US">
+              🇺🇸 US
+            </button>
+          </div>
+          <button
+            id="settingsToggleBtn"
+            class="icon-btn"
+            type="button"
+            title="Settings (API Key & Model)"
+            aria-label="Settings"
+          >
+            ⚙
+          </button>
+        </div>
+      </header>
+
+      <!-- Collapsible Settings Drawer -->
+      <section id="settingsDrawer" class="settings-drawer hidden">
+        <div class="settings-row">
+          <label for="modelSelect">Gemini Model</label>
+          <select id="modelSelect"></select>
+        </div>
+        <div class="settings-row">
+          <label for="apiKeyInput">Gemini API Key (saved locally only)</label>
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="AIza..."
+            autocomplete="off"
+          />
+        </div>
+        <label class="checkbox-row">
+          <input id="fallbackToggle" type="checkbox" checked />
+          <span>Hybrid fallback (Gemini Google Search if a store blocks/misses)</span>
+        </label>
+        <div class="settings-actions">
+          <span id="settingsSavedMsg" class="saved-msg hidden">Saved!</span>
+          <button id="saveSettingsBtn" class="btn-secondary" type="button">Save Settings</button>
+        </div>
+      </section>
+
+      <!-- Missing API Key Banner -->
+      <div id="apiKeyAlert" class="alert-banner hidden">
+        <span>Add your free Gemini API key in <strong>Settings (⚙)</strong> to run the agent.</span>
+        <button id="openSettingsQuickBtn" class="link-btn" type="button">Open Settings</button>
+      </div>
+
+      <!-- Active Product Context / Manual Search -->
+      <section class="card product-card">
+        <div class="card-header">
+          <span class="section-label" id="productSectionLabel">Active Page Product</span>
+          <button id="toggleManualBtn" class="link-btn" type="button">Manual search</button>
+        </div>
+
+        <div id="detectedProductView" class="detected-product">
+          <div class="product-meta-row">
+            <span id="detectedStoreBadge" class="store-pill">Detecting…</span>
+            <span id="detectedPrice" class="detected-price"></span>
+          </div>
+          <p id="detectedTitle" class="detected-title">Inspecting current Chrome tab…</p>
+        </div>
+
+        <div id="manualQueryView" class="manual-view hidden">
+          <input
+            id="manualQueryInput"
+            type="text"
+            class="text-input"
+            placeholder="e.g. Apple iPhone 15 128GB Black"
+          />
+          <p class="hint-text">Tip: Enter Brand + Model + key variant (storage/size).</p>
+        </div>
+      </section>
+
+      <!-- Store Picker -->
+      <section class="card stores-card">
+        <div class="card-header">
+          <span class="section-label" id="storesSectionLabel">Choose stores to compare</span>
+          <button id="selectAllStoresBtn" class="link-btn" type="button">Select all</button>
+        </div>
+        <div id="storeChips" class="store-chips"></div>
+      </section>
+
+      <!-- Action Row -->
+      <div class="action-row">
+        <button id="compareBtn" class="btn-primary" type="button">
+          Compare Prices with Agent
+        </button>
+        <button id="stopBtn" class="btn-danger hidden" type="button">Stop</button>
+        <button
+          id="clearBtn"
+          class="icon-btn hidden"
+          type="button"
+          title="Clear results"
+          aria-label="Clear results"
+        >
+          ↺
+        </button>
+      </div>
+
+      <!-- Live Status Banner -->
+      <div id="liveStatusBar" class="live-status hidden">
+        <span class="pulse-dot"></span>
+        <span id="livePhaseText" class="live-phase-text">Starting Turn 1…</span>
+        <span id="liveTimer" class="live-timer">0.0s</span>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- Results Tabs -->
+      <section id="resultsSection" class="results-section hidden">
+        <div class="tabs" role="tablist">
+          <button
+            id="tabPricesBtn"
+            class="tab-btn active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
+            Comparison <span id="pricesCountBadge" class="tab-badge">0</span>
+          </button>
+          <button
+            id="tabTraceBtn"
+            class="tab-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
+            Reasoning Chain <span id="turnsCountBadge" class="tab-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Price Comparison -->
+        <div id="pricesPanel" class="tab-panel">
+          <div id="bestDealBanner" class="best-deal-banner hidden"></div>
+          <div id="verdictCard" class="verdict-card hidden"></div>
+          <div id="warningsBox" class="warnings-box hidden"></div>
+          <div id="dealList" class="deal-list"></div>
+        </div>
+
+        <!-- Tab 2: Agent Reasoning Chain -->
+        <div id="tracePanel" class="tab-panel hidden">
+          <p class="trace-explainer">
+            Each turn sends the <strong>entire past conversation</strong> (query + prior LLM thoughts + tool calls + tool results) back to Gemini.
+          </p>
+          <div id="traceList" class="trace-list"></div>
+        </div>
+
+        <!-- Metrics Footer -->
+        <footer id="metricsFooter" class="metrics-footer hidden"></footer>
+      </section>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
