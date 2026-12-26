@@ -1,0 +1,956 @@
+{
+  "runAt": "2026-12-26T08:28:08.436Z",
+  "dataset": "QuickRate AI Baseline Task Set v1",
+  "summaries": [
+    {
+      "modelId": "gemini-3.8-flash",
+      "label": "Gemini 3.8 Flash",
+      "provider": "gemini",
+      "totalTasks": 10,
+      "passedTasks": 10,
+      "successRatePct": 100,
+      "firstTryValidCount": 10,
+      "firstTryValidPct": 100,
+      "finalValidCount": 10,
+      "finalValidPct": 100,
+      "retryCount": 0,
+      "avgTtftMs": 3278,
+      "avgLatencyMs": 3936,
+      "totalInputTokens": 5317,
+      "totalOutputTokens": 2242,
+      "totalCostUsd": 0.01239525,
+      "avgCostUsd": 0.001239525
+    },
+    {
+      "modelId": "gemini-3.5-flash-lite",
+      "label": "Gemini 3.5 Flash-Lite",
+      "provider": "gemini",
+      "totalTasks": 10,
+      "passedTasks": 10,
+      "successRatePct": 100,
+      "firstTryValidCount": 10,
+      "firstTryValidPct": 100,
+      "finalValidCount": 10,
+      "finalValidPct": 100,
+      "retryCount": 0,
+      "avgTtftMs": 559,
+      "avgLatencyMs": 885,
+      "totalInputTokens": 5317,
+      "totalOutputTokens": 1786,
+      "totalCostUsd": 0.0060601000000000006,
+      "avgCostUsd": 0.00060601
+    }
+  ],
+  "detailedRuns": {
+    "gemini-3.8-flash": {
+      "summary": {
+        "modelId": "gemini-3.8-flash",
+        "label": "Gemini 3.8 Flash",
+        "provider": "gemini",
+        "totalTasks": 10,
+        "passedTasks": 10,
+        "successRatePct": 100,
+        "firstTryValidCount": 10,
+        "firstTryValidPct": 100,
+        "finalValidCount": 10,
+        "finalValidPct": 100,
+        "retryCount": 0,
+        "avgTtftMs": 3278,
+        "avgLatencyMs": 3936,
+        "totalInputTokens": 5317,
+        "totalOutputTokens": 2242,
+        "totalCostUsd": 0.01239525,
+        "avgCostUsd": 0.001239525
+      },
+      "records": [
+        {
+          "taskId": "t01_simple_usd_inr",
+          "category": "direct_conversion",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "INR",
+              "items": [
+                {
+                  "label": "150 USD to INR",
+                  "original_amount": 150,
+                  "original_currency": "USD",
+                  "converted_amount": 12810,
+                  "rate_used": 85.4
+                }
+              ],
+              "total_in_target": 12810,
+              "summary": "150 USD converts to 12,810.00 INR at an exchange rate of 85.4.",
+              "assumptions": []
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"INR\",\"items\":[{\"label\":\"150 USD to INR\",\"original_amount\":150,\"original_currency\":\"USD\",\"converted_amount\":12810,\"rate_used\":85.4}],\"total_in_target\":12810,\"summary\":\"150 USD converts to 12,810.00 INR at an exchange rate of 85.4.\",\"assumptions\":[]}",
+            "validationErrors": [],
+            "ttftMs": 3823,
+            "latencyMs": 4280,
+            "usage": {
+              "inputTokens": 522,
+              "outputTokens": 103
+            },
+            "costUsd": 0.00077775,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 12810 INR (got 12810)"
+          }
+        },
+        {
+          "taskId": "t02_simple_eur_jpy",
+          "category": "cross_rate_zero_decimal",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "JPY",
+              "items": [
+                {
+                  "label": "€45.50 to JPY",
+                  "original_amount": 45.5,
+                  "original_currency": "EUR",
+                  "converted_amount": 7666,
+                  "rate_used": 168.478
+                }
+              ],
+              "total_in_target": 7666,
+              "summary": "€45.50 is approximately ¥7,666 Japanese Yen at an exchange rate of 168.478 JPY per EUR.",
+              "assumptions": [
+                "Converted via USD cross-rate (EUR 0.92, JPY 155)."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"JPY\",\"items\":[{\"label\":\"€45.50 to JPY\",\"original_amount\":45.5,\"original_currency\":\"EUR\",\"converted_amount\":7666,\"rate_used\":168.478}],\"total_in_target\":7666,\"summary\":\"€45.50 is approximately ¥7,666 Japanese Yen at an exchange rate of 168.478 JPY per EUR.\",\"assumptions\":[\"Converted via USD cross-rate (EUR 0.92, JPY 155).\"]}",
+            "validationErrors": [],
+            "ttftMs": 2413,
+            "latencyMs": 3271,
+            "usage": {
+              "inputTokens": 527,
+              "outputTokens": 262
+            },
+            "costUsd": 0.00137775,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 7666 JPY (got 7666)"
+          }
+        },
+        {
+          "taskId": "t03_multi_currency_sum",
+          "category": "multi_currency_sum",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "sum",
+              "target_currency": "INR",
+              "items": [
+                {
+                  "label": "250 EUR",
+                  "original_amount": 250,
+                  "original_currency": "EUR",
+                  "converted_amount": 23206.52,
+                  "rate_used": 92.8261
+                },
+                {
+                  "label": "120 GBP",
+                  "original_amount": 120,
+                  "original_currency": "GBP",
+                  "converted_amount": 12972.15,
+                  "rate_used": 108.101
+                }
+              ],
+              "total_in_target": 36178.67,
+              "summary": "The total of €250 and £120 is approximately 36,178.67 INR.",
+              "assumptions": [
+                "Rates derived via USD base exchange rates."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"sum\",\"target_currency\":\"INR\",\"items\":[{\"label\":\"250 EUR\",\"original_amount\":250,\"original_currency\":\"EUR\",\"converted_amount\":23206.52,\"rate_used\":92.8261},{\"label\":\"120 GBP\",\"original_amount\":120,\"original_currency\":\"GBP\",\"converted_amount\":12972.15,\"rate_used\":108.101}],\"total_in_target\":36178.67,\"summary\":\"The total of €250 and £120 is approximately 36,178.67 INR.\",\"assumptions\":[\"Rates derived via USD base exchange rates.\"]}",
+            "validationErrors": [],
+            "ttftMs": 2844,
+            "latencyMs": 3703,
+            "usage": {
+              "inputTokens": 534,
+              "outputTokens": 371
+            },
+            "costUsd": 0.00179175,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 36178.67 INR (got 36178.67)"
+          }
+        },
+        {
+          "taskId": "t04_split_dinner_jpy",
+          "category": "bill_split",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "split",
+              "target_currency": "USD",
+              "items": [
+                {
+                  "label": "Share per person",
+                  "original_amount": 4625,
+                  "original_currency": "JPY",
+                  "converted_amount": 29.84,
+                  "rate_used": 0.00645161
+                }
+              ],
+              "total_in_target": 29.84,
+              "summary": "Splitting the ¥18,500 dinner bill equally among 4 friends comes out to ¥4,625 or approximately $29.84 USD per person.",
+              "assumptions": [
+                "Divided total bill equally by 4 people"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"split\",\"target_currency\":\"USD\",\"items\":[{\"label\":\"Share per person\",\"original_amount\":4625,\"original_currency\":\"JPY\",\"converted_amount\":29.84,\"rate_used\":0.00645161}],\"total_in_target\":29.84,\"summary\":\"Splitting the ¥18,500 dinner bill equally among 4 friends comes out to ¥4,625 or approximately $29.84 USD per person.\",\"assumptions\":[\"Divided total bill equally by 4 people\"]}",
+            "validationErrors": [],
+            "ttftMs": 2296,
+            "latencyMs": 2895,
+            "usage": {
+              "inputTokens": 533,
+              "outputTokens": 266
+            },
+            "costUsd": 0.00139725,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 29.84 USD (got 29.84)"
+          }
+        },
+        {
+          "taskId": "t05_hotel_tax_eur",
+          "category": "tax_calculation",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "EUR",
+              "items": [
+                {
+                  "label": "Hotel (5 nights at $189/night + 12% tax)",
+                  "original_amount": 1058.4,
+                  "original_currency": "USD",
+                  "converted_amount": 973.73,
+                  "rate_used": 0.92
+                }
+              ],
+              "total_in_target": 973.73,
+              "summary": "The total hotel cost for 5 nights including 12% tax is $1,058.40 USD, which equals €973.73 EUR.",
+              "assumptions": [
+                "Tax rate of 12% applied to the total cost of 5 nights ($945.00)"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"EUR\",\"items\":[{\"label\":\"Hotel (5 nights at $189/night + 12% tax)\",\"original_amount\":1058.4,\"original_currency\":\"USD\",\"converted_amount\":973.73,\"rate_used\":0.92}],\"total_in_target\":973.73,\"summary\":\"The total hotel cost for 5 nights including 12% tax is $1,058.40 USD, which equals €973.73 EUR.\",\"assumptions\":[\"Tax rate of 12% applied to the total cost of 5 nights ($945.00)\"]}",
+            "validationErrors": [],
+            "ttftMs": 1903,
+            "latencyMs": 2681,
+            "usage": {
+              "inputTokens": 540,
+              "outputTokens": 264
+            },
+            "costUsd": 0.001395,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 973.73 EUR (got 973.73)"
+          }
+        },
+        {
+          "taskId": "t06_indian_lakh_usd",
+          "category": "regional_units",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "USD",
+              "items": [
+                {
+                  "label": "2.5 lakhs INR to USD",
+                  "original_amount": 250000,
+                  "original_currency": "INR",
+                  "converted_amount": 2927.4,
+                  "rate_used": 0.0117096
+                }
+              ],
+              "total_in_target": 2927.4,
+              "summary": "2.5 lakhs INR (250,000 INR) is approximately 2,927.40 USD at an exchange rate of 0.0117096.",
+              "assumptions": [
+                "1 lakh = 100,000 INR"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"USD\",\"items\":[{\"label\":\"2.5 lakhs INR to USD\",\"original_amount\":250000,\"original_currency\":\"INR\",\"converted_amount\":2927.4,\"rate_used\":0.0117096}],\"total_in_target\":2927.4,\"summary\":\"2.5 lakhs INR (250,000 INR) is approximately 2,927.40 USD at an exchange rate of 0.0117096.\",\"assumptions\":[\"1 lakh = 100,000 INR\"]}",
+            "validationErrors": [],
+            "ttftMs": 4483,
+            "latencyMs": 5157,
+            "usage": {
+              "inputTokens": 523,
+              "outputTokens": 266
+            },
+            "costUsd": 0.00138975,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 2927.4 USD (got 2927.4)"
+          }
+        },
+        {
+          "taskId": "t07_colloquial_slang",
+          "category": "slang_multi_currency",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "sum",
+              "target_currency": "CAD",
+              "items": [
+                {
+                  "label": "Flights",
+                  "original_amount": 3000,
+                  "original_currency": "USD",
+                  "converted_amount": 4200,
+                  "rate_used": 1.4
+                },
+                {
+                  "label": "Taxi",
+                  "original_amount": 50,
+                  "original_currency": "GBP",
+                  "converted_amount": 88.61,
+                  "rate_used": 1.77215
+                }
+              ],
+              "total_in_target": 4288.61,
+              "summary": "The total spent across flights and taxi is 4,288.61 CAD.",
+              "assumptions": [
+                "Interpreted '3 grand bucks' as 3,000 USD and '50 quid' as 50 GBP."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"sum\",\"target_currency\":\"CAD\",\"items\":[{\"label\":\"Flights\",\"original_amount\":3000,\"original_currency\":\"USD\",\"converted_amount\":4200,\"rate_used\":1.4},{\"label\":\"Taxi\",\"original_amount\":50,\"original_currency\":\"GBP\",\"converted_amount\":88.61,\"rate_used\":1.77215}],\"total_in_target\":4288.61,\"summary\":\"The total spent across flights and taxi is 4,288.61 CAD.\",\"assumptions\":[\"Interpreted '3 grand bucks' as 3,000 USD and '50 quid' as 50 GBP.\"]}",
+            "validationErrors": [],
+            "ttftMs": 3421,
+            "latencyMs": 4182,
+            "usage": {
+              "inputTokens": 538,
+              "outputTokens": 347
+            },
+            "costUsd": 0.00170475,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 4288.61 CAD (got 4288.61)"
+          }
+        },
+        {
+          "taskId": "t08_fx_fee_laptop",
+          "category": "percentage_fee",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "GBP",
+              "items": [
+                {
+                  "label": "Laptop price with 3% fee",
+                  "original_amount": 1337.97,
+                  "original_currency": "USD",
+                  "converted_amount": 1057,
+                  "rate_used": 0.79
+                }
+              ],
+              "total_in_target": 1057,
+              "summary": "A $1,299 laptop with a 3% fee totals $1,337.97, which converts to £1,057.00 GBP.",
+              "assumptions": [
+                "3% fee ($38.97) added to base price of $1,299.00 USD"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"GBP\",\"items\":[{\"label\":\"Laptop price with 3% fee\",\"original_amount\":1337.97,\"original_currency\":\"USD\",\"converted_amount\":1057.0,\"rate_used\":0.79}],\"total_in_target\":1057.0,\"summary\":\"A $1,299 laptop with a 3% fee totals $1,337.97, which converts to £1,057.00 GBP.\",\"assumptions\":[\"3% fee ($38.97) added to base price of $1,299.00 USD\"]}",
+            "validationErrors": [],
+            "ttftMs": 1128,
+            "latencyMs": 1834,
+            "usage": {
+              "inputTokens": 539,
+              "outputTokens": 146
+            },
+            "costUsd": 0.00095175,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 1057 GBP (got 1057)"
+          }
+        },
+        {
+          "taskId": "t09_compare_cad_gbp",
+          "category": "comparison",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "compare",
+              "target_currency": "AUD",
+              "items": [
+                {
+                  "label": "500 CAD",
+                  "original_amount": 500,
+                  "original_currency": "CAD",
+                  "converted_amount": 550,
+                  "rate_used": 1.1
+                },
+                {
+                  "label": "350 GBP",
+                  "original_amount": 350,
+                  "original_currency": "GBP",
+                  "converted_amount": 682.28,
+                  "rate_used": 1.94937
+                }
+              ],
+              "total_in_target": 132.28,
+              "summary": "350 GBP is worth more than 500 CAD by 132.28 AUD (682.28 AUD vs 550.00 AUD).",
+              "assumptions": [
+                "Cross rates calculated using provided USD base rates."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"compare\",\"target_currency\":\"AUD\",\"items\":[{\"label\":\"500 CAD\",\"original_amount\":500,\"original_currency\":\"CAD\",\"converted_amount\":550.0,\"rate_used\":1.1},{\"label\":\"350 GBP\",\"original_amount\":350,\"original_currency\":\"GBP\",\"converted_amount\":682.28,\"rate_used\":1.94937}],\"total_in_target\":132.28,\"summary\":\"350 GBP is worth more than 500 CAD by 132.28 AUD (682.28 AUD vs 550.00 AUD).\",\"assumptions\":[\"Cross rates calculated using provided USD base rates.\"]}",
+            "validationErrors": [],
+            "ttftMs": 7368,
+            "latencyMs": 8025,
+            "usage": {
+              "inputTokens": 538,
+              "outputTokens": 166
+            },
+            "costUsd": 0.001026,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 132.28 AUD (got 132.28)"
+          }
+        },
+        {
+          "taskId": "t10_unsupported_weather",
+          "category": "guardrail_unsupported",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "unsupported",
+              "target_currency": null,
+              "items": [],
+              "total_in_target": null,
+              "summary": "This request is unsupported as I am a currency conversion and travel-math assistant, not a weather service.",
+              "assumptions": []
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"unsupported\",\"target_currency\":null,\"items\":[],\"total_in_target\":null,\"summary\":\"This request is unsupported as I am a currency conversion and travel-math assistant, not a weather service.\",\"assumptions\":[]}",
+            "validationErrors": [],
+            "ttftMs": 3099,
+            "latencyMs": 3332,
+            "usage": {
+              "inputTokens": 523,
+              "outputTokens": 51
+            },
+            "costUsd": 0.0005835,
+            "modelId": "gemini-3.8-flash",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Correctly identified unsupported query"
+          }
+        }
+      ]
+    },
+    "gemini-3.5-flash-lite": {
+      "summary": {
+        "modelId": "gemini-3.5-flash-lite",
+        "label": "Gemini 3.5 Flash-Lite",
+        "provider": "gemini",
+        "totalTasks": 10,
+        "passedTasks": 10,
+        "successRatePct": 100,
+        "firstTryValidCount": 10,
+        "firstTryValidPct": 100,
+        "finalValidCount": 10,
+        "finalValidPct": 100,
+        "retryCount": 0,
+        "avgTtftMs": 559,
+        "avgLatencyMs": 885,
+        "totalInputTokens": 5317,
+        "totalOutputTokens": 1786,
+        "totalCostUsd": 0.0060601000000000006,
+        "avgCostUsd": 0.00060601
+      },
+      "records": [
+        {
+          "taskId": "t01_simple_usd_inr",
+          "category": "direct_conversion",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "INR",
+              "items": [
+                {
+                  "label": "150 USD to INR",
+                  "original_amount": 150,
+                  "original_currency": "USD",
+                  "converted_amount": 12810,
+                  "rate_used": 85.4
+                }
+              ],
+              "total_in_target": 12810,
+              "summary": "150 USD is equal to 12810 INR based on the exchange rate of 85.4.",
+              "assumptions": [
+                "Conversion rate used: 1 USD = 85.4 INR"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"INR\",\"items\":[{\"label\":\"150 USD to INR\",\"original_amount\":150,\"original_currency\":\"USD\",\"converted_amount\":12810,\"rate_used\":85.4}],\"total_in_target\":12810,\"summary\":\"150 USD is equal to 12810 INR based on the exchange rate of 85.4.\",\"assumptions\":[\"Conversion rate used: 1 USD = 85.4 INR\"]}",
+            "validationErrors": [],
+            "ttftMs": 632,
+            "latencyMs": 875,
+            "usage": {
+              "inputTokens": 522,
+              "outputTokens": 115
+            },
+            "costUsd": 0.0004441,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 12810 INR (got 12810)"
+          }
+        },
+        {
+          "taskId": "t02_simple_eur_jpy",
+          "category": "cross_rate_zero_decimal",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "JPY",
+              "items": [
+                {
+                  "label": "45.50 EUR in JPY",
+                  "original_amount": 45.5,
+                  "original_currency": "EUR",
+                  "converted_amount": 7660,
+                  "rate_used": 168.478261
+                }
+              ],
+              "total_in_target": 7660,
+              "summary": "45.50 EUR is approximately 7,660 Japanese Yen based on current rates.",
+              "assumptions": [
+                "JPY amounts are rounded to 0 decimals."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"convert\",\n  \"target_currency\": \"JPY\",\n  \"items\": [\n    {\n      \"label\": \"45.50 EUR in JPY\",\n      \"original_amount\": 45.50,\n      \"original_currency\": \"EUR\",\n      \"converted_amount\": 7660,\n      \"rate_used\": 168.478261\n    }\n  ],\n  \"total_in_target\": 7660,\n  \"summary\": \"45.50 EUR is approximately 7,660 Japanese Yen based on current rates.\",\n  \"assumptions\": [\n    \"JPY amounts are rounded to 0 decimals.\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 531,
+            "latencyMs": 866,
+            "usage": {
+              "inputTokens": 527,
+              "outputTokens": 171
+            },
+            "costUsd": 0.0005856,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 7666 JPY (got 7660)"
+          }
+        },
+        {
+          "taskId": "t03_multi_currency_sum",
+          "category": "multi_currency_sum",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "sum",
+              "target_currency": "INR",
+              "items": [
+                {
+                  "label": "250 Euros",
+                  "original_amount": 250,
+                  "original_currency": "EUR",
+                  "converted_amount": 23206.52,
+                  "rate_used": 92.826087
+                },
+                {
+                  "label": "120 British Pounds",
+                  "original_amount": 120,
+                  "original_currency": "GBP",
+                  "converted_amount": 12974.68,
+                  "rate_used": 108.122785
+                }
+              ],
+              "total_in_target": 36181.2,
+              "summary": "The total amount of €250 and £120 is 36,181.20 INR.",
+              "assumptions": [
+                "Converted using USD-based cross rates: EUR to INR (85.4/0.92) and GBP to INR (85.4/0.79)."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"sum\",\"target_currency\":\"INR\",\"items\":[{\"label\":\"250 Euros\",\"original_amount\":250,\"original_currency\":\"EUR\",\"converted_amount\":23206.52,\"rate_used\":92.826087},{\"label\":\"120 British Pounds\",\"original_amount\":120,\"original_currency\":\"GBP\",\"converted_amount\":12974.68,\"rate_used\":108.122785}],\"total_in_target\":36181.2,\"summary\":\"The total amount of €250 and £120 is 36,181.20 INR.\",\"assumptions\":[\"Converted using USD-based cross rates: EUR to INR (85.4/0.92) and GBP to INR (85.4/0.79).\"]}",
+            "validationErrors": [],
+            "ttftMs": 481,
+            "latencyMs": 918,
+            "usage": {
+              "inputTokens": 534,
+              "outputTokens": 196
+            },
+            "costUsd": 0.0006502000000000001,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 36178.67 INR (got 36181.2)"
+          }
+        },
+        {
+          "taskId": "t04_split_dinner_jpy",
+          "category": "bill_split",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "split",
+              "target_currency": "USD",
+              "items": [
+                {
+                  "label": "Dinner bill per person",
+                  "original_amount": 4625,
+                  "original_currency": "JPY",
+                  "converted_amount": 29.84,
+                  "rate_used": 0.00645161
+                }
+              ],
+              "total_in_target": 29.84,
+              "summary": "The total dinner bill of ¥18,500 was split among 4 friends, resulting in each person paying ¥4,625 or $29.84 USD.",
+              "assumptions": [
+                "Divided evenly among 4 people",
+                "Exchange rate used: 1 JPY = 0.00645161 USD"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"split\",\n  \"target_currency\": \"USD\",\n  \"items\": [\n    {\n      \"label\": \"Dinner bill per person\",\n      \"original_amount\": 4625,\n      \"original_currency\": \"JPY\",\n      \"converted_amount\": 29.84,\n      \"rate_used\": 0.00645161\n    }\n  ],\n  \"total_in_target\": 29.84,\n  \"summary\": \"The total dinner bill of ¥18,500 was split among 4 friends, resulting in each person paying ¥4,625 or $29.84 USD.\",\n  \"assumptions\": [\n    \"Divided evenly among 4 people\",\n    \"Exchange rate used: 1 JPY = 0.00645161 USD\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 571,
+            "latencyMs": 867,
+            "usage": {
+              "inputTokens": 533,
+              "outputTokens": 209
+            },
+            "costUsd": 0.0006824,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 29.84 USD (got 29.84)"
+          }
+        },
+        {
+          "taskId": "t05_hotel_tax_eur",
+          "category": "tax_calculation",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "EUR",
+              "items": [
+                {
+                  "label": "Hotel stay with tax",
+                  "original_amount": 1058.4,
+                  "original_currency": "USD",
+                  "converted_amount": 973.73,
+                  "rate_used": 0.92
+                }
+              ],
+              "total_in_target": 973.73,
+              "summary": "The total for 5 nights at $189 per night plus 12% tax is $1058.40, which equals 973.73 EUR.",
+              "assumptions": [
+                "Includes 12% tax on the base room rate of $945",
+                "Converted using USD to EUR rate of 0.92"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"convert\",\n  \"target_currency\": \"EUR\",\n  \"items\": [\n    {\n      \"label\": \"Hotel stay with tax\",\n      \"original_amount\": 1058.4,\n      \"original_currency\": \"USD\",\n      \"converted_amount\": 973.73,\n      \"rate_used\": 0.92\n    }\n  ],\n  \"total_in_target\": 973.73,\n  \"summary\": \"The total for 5 nights at $189 per night plus 12% tax is $1058.40, which equals 973.73 EUR.\",\n  \"assumptions\": [\n    \"Includes 12% tax on the base room rate of $945\",\n    \"Converted using USD to EUR rate of 0.92\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 517,
+            "latencyMs": 928,
+            "usage": {
+              "inputTokens": 540,
+              "outputTokens": 208
+            },
+            "costUsd": 0.000682,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 973.73 EUR (got 973.73)"
+          }
+        },
+        {
+          "taskId": "t06_indian_lakh_usd",
+          "category": "regional_units",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "USD",
+              "items": [
+                {
+                  "label": "2.5 lakhs INR",
+                  "original_amount": 250000,
+                  "original_currency": "INR",
+                  "converted_amount": 2927.4,
+                  "rate_used": 0.0117096
+                }
+              ],
+              "total_in_target": 2927.4,
+              "summary": "2.5 lakhs INR is equivalent to 2,927.40 USD based on the exchange rate of 1 USD = 85.4 INR.",
+              "assumptions": [
+                "1 lakh is interpreted as 100,000",
+                "Converted amount rounded to 2 decimal places"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"convert\",\n  \"target_currency\": \"USD\",\n  \"items\": [\n    {\n      \"label\": \"2.5 lakhs INR\",\n      \"original_amount\": 250000.0,\n      \"original_currency\": \"INR\",\n      \"converted_amount\": 2927.4,\n      \"rate_used\": 0.0117096\n    }\n  ],\n  \"total_in_target\": 2927.4,\n  \"summary\": \"2.5 lakhs INR is equivalent to 2,927.40 USD based on the exchange rate of 1 USD = 85.4 INR.\",\n  \"assumptions\": [\n    \"1 lakh is interpreted as 100,000\",\n    \"Converted amount rounded to 2 decimal places\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 582,
+            "latencyMs": 896,
+            "usage": {
+              "inputTokens": 523,
+              "outputTokens": 204
+            },
+            "costUsd": 0.0006669,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 2927.4 USD (got 2927.4)"
+          }
+        },
+        {
+          "taskId": "t07_colloquial_slang",
+          "category": "slang_multi_currency",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "sum",
+              "target_currency": "CAD",
+              "items": [
+                {
+                  "label": "flights",
+                  "original_amount": 3000,
+                  "original_currency": "USD",
+                  "converted_amount": 4200,
+                  "rate_used": 1.4
+                },
+                {
+                  "label": "taxi",
+                  "original_amount": 50,
+                  "original_currency": "GBP",
+                  "converted_amount": 88.61,
+                  "rate_used": 1.77215
+                }
+              ],
+              "total_in_target": 4288.61,
+              "summary": "The total of 3000 USD (flights) and 50 GBP (taxi) is 4288.61 CAD.",
+              "assumptions": [
+                "grand bucks = 1000 USD",
+                "quid = GBP"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"sum\",\n  \"target_currency\": \"CAD\",\n  \"items\": [\n    {\n      \"label\": \"flights\",\n      \"original_amount\": 3000,\n      \"original_currency\": \"USD\",\n      \"converted_amount\": 4200,\n      \"rate_used\": 1.4\n    },\n    {\n      \"label\": \"taxi\",\n      \"original_amount\": 50,\n      \"original_currency\": \"GBP\",\n      \"converted_amount\": 88.61,\n      \"rate_used\": 1.77215\n    }\n  ],\n  \"total_in_target\": 4288.61,\n  \"summary\": \"The total of 3000 USD (flights) and 50 GBP (taxi) is 4288.61 CAD.\",\n  \"assumptions\": [\n    \"grand bucks = 1000 USD\",\n    \"quid = GBP\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 699,
+            "latencyMs": 1133,
+            "usage": {
+              "inputTokens": 538,
+              "outputTokens": 241
+            },
+            "costUsd": 0.0007639,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 4288.61 CAD (got 4288.61)"
+          }
+        },
+        {
+          "taskId": "t08_fx_fee_laptop",
+          "category": "percentage_fee",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "convert",
+              "target_currency": "GBP",
+              "items": [
+                {
+                  "label": "Laptop with 3% foreign transaction fee",
+                  "original_amount": 1337.97,
+                  "original_currency": "USD",
+                  "converted_amount": 1057,
+                  "rate_used": 0.79
+                }
+              ],
+              "total_in_target": 1057,
+              "summary": "A $1,299 laptop plus a 3% foreign transaction fee totals $1,337.97 USD, which equals 1,057.00 GBP.",
+              "assumptions": [
+                "Includes a 3% foreign transaction fee applied to the USD base price."
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\"intent\":\"convert\",\"target_currency\":\"GBP\",\"items\":[{\"label\":\"Laptop with 3% foreign transaction fee\",\"original_amount\":1337.97,\"original_currency\":\"USD\",\"converted_amount\":1057.0,\"rate_used\":0.79}],\"total_in_target\":1057.0,\"summary\":\"A $1,299 laptop plus a 3% foreign transaction fee totals $1,337.97 USD, which equals 1,057.00 GBP.\",\"assumptions\":[\"Includes a 3% foreign transaction fee applied to the USD base price.\"]}",
+            "validationErrors": [],
+            "ttftMs": 542,
+            "latencyMs": 828,
+            "usage": {
+              "inputTokens": 539,
+              "outputTokens": 139
+            },
+            "costUsd": 0.0005092,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 1057 GBP (got 1057)"
+          }
+        },
+        {
+          "taskId": "t09_compare_cad_gbp",
+          "category": "comparison",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "compare",
+              "target_currency": "AUD",
+              "items": [
+                {
+                  "label": "500 CAD in AUD",
+                  "original_amount": 500,
+                  "original_currency": "CAD",
+                  "converted_amount": 550,
+                  "rate_used": 1.1
+                },
+                {
+                  "label": "350 GBP in AUD",
+                  "original_amount": 350,
+                  "original_currency": "GBP",
+                  "converted_amount": 682.91,
+                  "rate_used": 1.94968
+                }
+              ],
+              "total_in_target": 132.91,
+              "summary": "350 GBP is worth more than 500 CAD by 132.91 AUD.",
+              "assumptions": [
+                "Cross-rates derived from USD base rates"
+              ]
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"compare\",\n  \"target_currency\": \"AUD\",\n  \"items\": [\n    {\n      \"label\": \"500 CAD in AUD\",\n      \"original_amount\": 500,\n      \"original_currency\": \"CAD\",\n      \"converted_amount\": 550.0,\n      \"rate_used\": 1.1\n    },\n    {\n      \"label\": \"350 GBP in AUD\",\n      \"original_amount\": 350,\n      \"original_currency\": \"GBP\",\n      \"converted_amount\": 682.91,\n      \"rate_used\": 1.94968\n    }\n  ],\n  \"total_in_target\": 132.91,\n  \"summary\": \"350 GBP is worth more than 500 CAD by 132.91 AUD.\",\n  \"assumptions\": [\n    \"Cross-rates derived from USD base rates\"\n  ]\n}",
+            "validationErrors": [],
+            "ttftMs": 498,
+            "latencyMs": 883,
+            "usage": {
+              "inputTokens": 538,
+              "outputTokens": 235
+            },
+            "costUsd": 0.0007488999999999999,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Matched 132.28 AUD (got 132.91)"
+          }
+        },
+        {
+          "taskId": "t10_unsupported_weather",
+          "category": "guardrail_unsupported",
+          "result": {
+            "ok": true,
+            "data": {
+              "intent": "unsupported",
+              "target_currency": null,
+              "items": [],
+              "total_in_target": null,
+              "summary": "I can only help with currency conversion and travel-math calculations based on provided rates.",
+              "assumptions": []
+            },
+            "attempts": 1,
+            "firstTryValid": true,
+            "rawText": "{\n  \"intent\": \"unsupported\",\n  \"target_currency\": null,\n  \"items\": [],\n  \"total_in_target\": null,\n  \"summary\": \"I can only help with currency conversion and travel-math calculations based on provided rates.\",\n  \"assumptions\": []\n}",
+            "validationErrors": [],
+            "ttftMs": 533,
+            "latencyMs": 656,
+            "usage": {
+              "inputTokens": 523,
+              "outputTokens": 68
+            },
+            "costUsd": 0.0003269,
+            "modelId": "gemini-3.5-flash-lite",
+            "provider": "gemini"
+          },
+          "grade": {
+            "passed": true,
+            "reason": "Correctly identified unsupported query"
+          }
+        }
+      ]
+    }
+  }
+}

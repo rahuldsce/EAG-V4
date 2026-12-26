@@ -74,11 +74,16 @@ The benchmark evaluates **10 fixed baseline tasks** (`eval/tasks.json`) against 
 <!-- BENCHMARK_TABLE_START -->
 | Model | Task Success | Valid-JSON Rate (1st Try / After Retry) | Avg Latency (TTFT / Total) | Cost (Total / Avg per Task) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Gemini 3.8 Flash** (`gemini-3.8-flash`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
-| **Gemini 3.5 Flash-Lite** (`gemini-3.5-flash-lite`) | _Pending live run_ | _Pending live run_ | _Pending live run_ | _Pending live run_ |
+| **Gemini 3.8 Flash** (`gemini-3.8-flash`) | 10/10 (100%) | 100% / 100% | 3278ms / 3.94s | $0.0124 / $0.0012 |
+| **Gemini 3.5 Flash-Lite** (`gemini-3.5-flash-lite`) | 10/10 (100%) | 100% / 100% | 559ms / 0.89s | $0.0061 / $0.0006 |
 
-_Run `GEMINI_API_KEY="..." node eval/benchmark.mjs --write-results` to populate live metrics in this table automatically._
+_Last benchmarked on 2026-12-26 across 10 pinned baseline tasks via `node eval/benchmark.mjs --write-results`._
 <!-- BENCHMARK_TABLE_END -->
+
+**Key Takeaways (full per-task logs in [`eval/results.json`](eval/results.json)):**
+- **Structured JSON reliability:** Both models hit **100% valid JSON on the 1st try** using native `responseSchema` + strict client-side validation in `schema.js`.
+- **Speed & cost:** **Gemini 3.5 Flash-Lite** (`thinkingLevel: MINIMAL`) is **~4.4× faster** (`0.89s` vs `3.94s` avg total; `559ms` vs `3278ms` TTFT) and **~2× cheaper** (`$0.0006` vs `$0.0012` per task at paid-tier list rates).
+- **Arithmetic precision:** **Gemini 3.8 Flash** (`thinkingLevel: LOW`) matched exact ground truth to the cent on every calculation, while **Gemini 3.5 Flash-Lite** stayed within tolerance (`≤ 0.5%`) with minor intermediate-rounding drift on 3 multi-step cross-rate tasks (`t02`, `t03`, `t09`).
 
 ### Run the Benchmark Yourself
 
